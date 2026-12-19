@@ -1,0 +1,105 @@
+# =====================================================================
+# .gitignore del conector de correo Vitta Minds (repositorio PÚBLICO)
+# Regla de oro: nada que identifique un buzón, una persona o un secreto
+# entra al repositorio. Solo se versionan archivos *.example con valores
+# de mentira.
+# =====================================================================
+
+# --- Secretos y configuración local --------------------------------------
+.env
+.env.*
+!.env.example
+*.env
+appsettings.json
+appsettings.*.json
+!appsettings.example.json
+config/config.php
+config/*.local.php
+config/secrets*
+secrets/
+*.secret
+*.secrets
+# credenciales de Composer
+auth.json
+.npmrc
+.pypirc
+.netrc
+
+# --- Llaves, certificados y tokens ----------------------------------------
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.csr
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*.ppk
+oauth-*.json
+token*.json
+credentials*.json
+client_secret*.json
+service-account*.json
+
+# --- Datos de correo, prospectos y clientes -------------------------------
+# (correos descargados, adjuntos, listas de contactos, exportes del CRM)
+datos/
+data/
+storage/
+*.eml
+*.msg
+*.mbox
+*.pst
+adjuntos/
+attachments/
+contactos*.csv
+prospectos*.csv
+leads*.csv
+*.xlsx
+*.xls
+*.sqlite
+*.sqlite3
+*.db
+*.sql
+*.dump
+backup*/
+*.bak
+
+# --- Logs y reportes (pueden contener direcciones y asuntos de correos) ---
+logs/
+*.log
+reportes/
+reports/
+zap-report*
+dependency-check-report*
+.scannerwork/
+sonar-project.local.properties
+
+# --- Dependencias y artefactos --------------------------------------------
+vendor/
+node_modules/
+build/
+dist/
+coverage/
+.phpunit.cache/
+.phpunit.result.cache
+.php-cs-fixer.cache
+.phpstan.cache/
+var/cache/
+tmp/
+
+# --- Herramientas de IA y editores (pueden guardar rutas y conversaciones) -
+.claude/settings.local.json
+.claude/*.local.*
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*~
+
+# --- Sistema operativo ----------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini

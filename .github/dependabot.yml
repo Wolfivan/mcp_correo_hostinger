@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    target-branch: desarrollo
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: desarrollo
+    schedule:
+      interval: monthly

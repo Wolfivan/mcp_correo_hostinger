@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Bloquea el commit si Gitleaks encuentra un secreto en los cambios preparados.
+# Instalar una vez:  git config core.hooksPath scripts/hooks
+set -euo pipefail
+
+# 1) Nunca permitir archivos .env reales, aunque alguien fuerce el "git add -f".
+if git diff --cached --name-only | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+  echo "ERROR: estás intentando subir un archivo .env. Quítalo con: git reset <archivo>" >&2
+  exit 1
+fi
+
+# 2) Gitleaks sobre lo que está preparado para el commit.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact --config .gitleaks.toml
+else
+  # En Git Bash de Windows: ruta en formato Windows y sin conversión de rutas de MSYS.
+  repo_dir="$(pwd -W 2>/dev/null || pwd)"
+  MSYS_NO_PATHCONV=1 docker run --rm -v "${repo_dir}:/repo" -w /repo zricethezav/gitleaks:v8.28.0 \
+    protect --staged --redact --config /repo/.gitleaks.toml
+fi

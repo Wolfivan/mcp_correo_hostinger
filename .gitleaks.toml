@@ -1,0 +1,19 @@
+# Configuración de Gitleaks: reglas por defecto + reglas propias del conector.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "contrasena-correo"
+description = "Contraseña de buzón escrita en código"
+regex = '''(?i)(CORREO_CONTRASENA|smtp_?pass(word)?|imap_?pass(word)?|mail_?pass(word)?)\s*[=:]\s*['"]?[^\s'"]{6,}'''
+keywords = ["contrasena", "pass"]
+
+[[rules]]
+id = "token-sonar"
+description = "Token de SonarQube"
+regex = '''\bsq[pau]_[0-9a-f]{40}\b'''
+keywords = ["sqp_", "sqa_", "squ_"]
+
+[allowlist]
+description = "Archivos de ejemplo con valores de mentira"
+paths = ['''\.env\.example$''', '''appsettings\.example\.json$''']

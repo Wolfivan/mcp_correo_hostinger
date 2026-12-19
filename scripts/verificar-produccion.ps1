@@ -1,0 +1,113 @@
+<#
+.SYNOPSIS
+  Puertas de calidad y seguridad que deben pasar antes de fusionar en main.
+
+.DESCRIPTION
+  Corre en el PC de desarrollo (Windows + Docker Desktop), desde la raíz del repo:
+      powershell -ExecutionPolicy Bypass -File scripts\verificar-produccion.ps1
+
+  Usa la instancia de SonarQube que ya existe (VittalMind). NO levanta otra.
+  El token de Sonar se lee en el momento desde el archivo de credenciales de
+  VittalMind y nunca se copia a este repositorio.
+
+  Deja un informe en reportes\<fecha>\ y termina con código 1 si algo bloquea.
+#>
+[CmdletBinding()]
+param(
+  [string]$SonarEnvPath = $(if ($env:SONAR_ENV_PATH) { $env:SONAR_ENV_PATH } else { (Join-Path $env:USERPROFILE "Documents\GitHub\VittalMind\.env.sonar") }),
+  [string]$SonarUrl     = "http://localhost:9000",
+  [string]$SonarNetwork = "vittalmind_default",
+  [string]$ProjectKey   = "mcp-correo-hostinger",
+  [switch]$SinZap
+)
+
+$ErrorActionPreference = "Stop"
+$repo    = (Get-Location).Path
+$fecha   = Get-Date -Format "yyyy-MM-dd_HHmmss"
+$reporte = Join-Path $repo "reportes\$fecha"
+New-Item -ItemType Directory -Force -Path $reporte | Out-Null
+$resultados = [ordered]@{}
+
+function Paso($nombre, [scriptblock]$accion, [bool]$bloquea = $true) {
+  Write-Host "`n=== $nombre ===" -ForegroundColor Cyan
+  $log = Join-Path $reporte (($nombre -replace '[^\w]+', '_') + ".log")
+  & $accion *>&1 | Tee-Object -FilePath $log
+  $ok = ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE)
+  $estado = if ($ok) { "OK" } elseif ($bloquea) { "FALLA" } else { "AVISO" }
+  $resultados[$nombre] = $estado
+  Write-Host "--> $estado" -ForegroundColor $(if ($ok) { "Green" } elseif ($bloquea) { "Red" } else { "Yellow" })
+  $global:LASTEXITCODE = 0
+}
+
+# 1. Pruebas (PHPUnit) -------------------------------------------------------
+if (Test-Path "$repo\composer.json") {
+  Paso "1 Pruebas PHPUnit" {
+    docker run --rm -v "${repo}:/app" -w /app composer:2 install --no-interaction --prefer-dist
+    if ($LASTEXITCODE -ne 0) { return }
+    docker run --rm -v "${repo}:/app" -w /app php:8.3-cli `
+      vendor/bin/phpunit --log-junit reportes/cobertura/junit.xml --coverage-clover reportes/cobertura/clover.xml
+  }
+} else { $resultados["1 Pruebas PHPUnit"] = "SIN CODIGO AUN" }
+
+# 2. Secretos en todo el historial (Gitleaks) ---------------------------------
+Paso "2 Secretos Gitleaks" {
+  docker run --rm -v "${repo}:/repo:ro" zricethezav/gitleaks:v8.28.0 `
+    detect --source=/repo --config=/repo/.gitleaks.toml --redact --exit-code 1
+}
+
+# 3. SAST con reglas OWASP Top 10 (Semgrep) -----------------------------------
+Paso "3 SAST Semgrep OWASP" {
+  docker run --rm -e SEMGREP_SEND_METRICS=off -v "${repo}:/repo:ro" semgrep/semgrep:latest `
+    semgrep scan --metrics=off --config=p/php --config=p/owasp-top-ten --config=p/secrets `
+    --severity=ERROR --error --exclude=vendor --exclude=reportes /repo
+}
+
+# 4. Dependencias vulnerables (OSV + Trivy) -----------------------------------
+if (Test-Path "$repo\composer.lock") {
+  Paso "4a Dependencias OSV" {
+    docker run --rm -v "${repo}:/repo:ro" ghcr.io/google/osv-scanner:v2.2.3 scan source --lockfile=/repo/composer.lock
+  } $false
+}
+Paso "4b Dependencias y configuracion Trivy" {
+  docker run --rm -v "${repo}:/repo:ro" -v trivy-cache:/root/.cache/trivy aquasec/trivy:0.66.0 `
+    fs --scanners vuln,secret,misconfig --exit-code 1 --severity CRITICAL,HIGH --skip-dirs "**/vendor" /repo
+}
+
+# 5. SonarQube (instancia existente de VittalMind) ----------------------------
+Paso "5 SonarQube Quality Gate" {
+  $estado = (Invoke-RestMethod "$SonarUrl/api/system/status").status
+  if ($estado -ne "UP") { Write-Host "Sonar no está UP ($estado). Levántalo desde el repo de VittalMind."; $global:LASTEXITCODE = 1; return }
+  if (-not (Test-Path $SonarEnvPath)) { Write-Host "No encuentro $SonarEnvPath"; $global:LASTEXITCODE = 1; return }
+  $token = ((Get-Content $SonarEnvPath | Where-Object { $_ -match '^\s*SONAR_TOKEN\s*=' }) -split '=', 2)[1].Trim()
+  $h = @{ Authorization = "Basic " + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("${token}:")) }
+  if (-not (Invoke-RestMethod "$SonarUrl/api/authentication/validate" -Headers $h).valid) {
+    Write-Host "El token de Sonar no es válido. Ver docs\sonar-compartido-otro-proyecto.md de VittalMind."; $global:LASTEXITCODE = 1; return
+  }
+  docker run --rm --network $SonarNetwork -e SONAR_HOST_URL=http://sonarqube:9000 -e SONAR_TOKEN=$token `
+    -v "${repo}:/repo" -w /repo sonarsource/sonar-scanner-cli:11 `
+    -Dsonar.projectBaseDir=/repo -Dsonar.working.directory=/tmp/scannerwork -Dsonar.qualitygate.wait=true
+  $gate = (Invoke-RestMethod "$SonarUrl/api/qualitygates/project_status?projectKey=$ProjectKey" -Headers $h).projectStatus.status
+  Write-Host "Quality Gate: $gate"
+  if ($gate -ne "OK") { $global:LASTEXITCODE = 1 } else { $global:LASTEXITCODE = 0 }
+}
+
+# 6. Prueba dinámica real con OWASP ZAP ---------------------------------------
+# Levanta el conector en contenedores de prueba (con buzón de prueba, nunca el real).
+if (-not $SinZap -and (Test-Path "$repo\docker-compose.pruebas.yml")) {
+  Paso "6 DAST OWASP ZAP" {
+    docker compose -f docker-compose.pruebas.yml up -d --build
+    Start-Sleep -Seconds 10
+    docker run --rm --network mcp-correo-pruebas -v "${reporte}:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable `
+      zap-baseline.py -t http://conector:8080 -r zap.html -J zap.json -l WARN
+    $codigo = $LASTEXITCODE
+    docker compose -f docker-compose.pruebas.yml down
+    $global:LASTEXITCODE = $codigo
+  }
+} else { $resultados["6 DAST OWASP ZAP"] = "PENDIENTE (sin docker-compose.pruebas.yml)" }
+
+# Resumen ---------------------------------------------------------------------
+Write-Host "`n=== Resumen ($reporte) ===" -ForegroundColor Cyan
+$resultados.GetEnumerator() | ForEach-Object { "{0,-40} {1}" -f $_.Key, $_.Value } | Tee-Object -FilePath (Join-Path $reporte "resumen.txt")
+if ($resultados.Values -contains "FALLA") { Write-Host "NO se puede fusionar en main." -ForegroundColor Red; exit 1 }
+Write-Host "Todas las puertas bloqueantes pasaron." -ForegroundColor Green
+exit 0

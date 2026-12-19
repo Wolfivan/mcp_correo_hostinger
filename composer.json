@@ -1,0 +1,26 @@
+{
+    "name": "wolfivan/mcp-correo-hostinger",
+    "description": "Servidor MCP en PHP para que Claude trabaje con un buzón de correo de Hostinger (IMAP/SMTP), con aprobación humana para enviar.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2",
+        "ext-json": "*",
+        "ext-mbstring": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": { "McpCorreo\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "McpCorreo\\Tests\\": "tests/" }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
