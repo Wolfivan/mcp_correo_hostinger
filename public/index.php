@@ -41,6 +41,7 @@ $respuesta = $app->atender(
     (string) file_get_contents('php://input', false, null, 0, 1_048_577),
     $_POST,
     $sesion,
+    (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? ''),
 );
 
 if (session_status() === PHP_SESSION_ACTIVE) {

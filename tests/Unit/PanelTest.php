@@ -10,6 +10,7 @@ use McpCorreo\Buzon\Borrador;
 use McpCorreo\Envios\Bajas;
 use McpCorreo\Envios\ColaEnvios;
 use McpCorreo\Envios\EnviadorSimulado;
+use McpCorreo\Seguridad\Acceso;
 use McpCorreo\Web\Panel;
 use PHPUnit\Framework\TestCase;
 
@@ -33,7 +34,7 @@ final class PanelTest extends TestCase
         $bajas = new Bajas($this->bd, str_repeat('s', 40), 'https://x/baja');
         $this->cola = new ColaEnvios($this->bd, $registro, $bajas, $this->enviador, 20, 15, 'Pie');
         $hash = password_hash('clave-correcta', PASSWORD_BCRYPT, ['cost' => 4]);
-        $this->panel = new Panel($this->cola, $registro, $this->bd, self::BASE, 'ivan', $hash);
+        $this->panel = new Panel($this->cola, $registro, new Acceso($this->bd, $registro, 'ivan', $hash), self::BASE);
         $this->ahora = new \DateTimeImmutable('2026-12-19T10:00:00Z');
     }
 
@@ -51,7 +52,7 @@ final class PanelTest extends TestCase
     public function testHashEnTextoPlanoSeRechaza(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new Panel($this->cola, new Registro($this->bd), $this->bd, self::BASE, 'ivan', 'clave-en-texto-plano');
+        new Acceso($this->bd, new Registro($this->bd), 'ivan', 'clave-en-texto-plano');
     }
 
     public function testSinSesionMuestraElFormulario(): void

@@ -10,7 +10,7 @@ use McpCorreo\Seguridad\FiltroIp;
  * Transporte "Streamable HTTP" de MCP, en su forma más simple: cada POST trae
  * un mensaje JSON-RPC y recibe una respuesta JSON. No abre flujos SSE (GET → 405).
  * Antes de tocar el protocolo aplica las defensas: ruta secreta, filtro de IP,
- * origen y tamaño máximo.
+ * origen, token OAuth y tamaño máximo.
  */
 final class TransporteHttp
 {
@@ -21,13 +21,15 @@ final class TransporteHttp
         private readonly Servidor $servidor,
         private readonly string $rutaSecreta,
         private readonly FiltroIp $filtroIp,
+        /** fn(string $cabeceraAuthorization): ?RespuestaHttp — null si el token sirve; sin él no se pide token */
+        private readonly ?\Closure $exigirToken = null,
     ) {
         if (strlen($rutaSecreta) < 32) {
             throw new \InvalidArgumentException('MCP_RUTA_SECRETA debe tener al menos 32 caracteres.');
         }
     }
 
-    public function atender(string $metodo, string $ruta, string $ipCliente, ?string $origen, string $cuerpo): RespuestaHttp
+    public function atender(string $metodo, string $ruta, string $ipCliente, ?string $origen, string $cuerpo, string $autorizacion = ''): RespuestaHttp
     {
         // La ruta va primero y responde 404 igual que cualquier página inexistente.
         $ruta = '/' . trim((string) parse_url($ruta, PHP_URL_PATH), '/');
@@ -39,6 +41,9 @@ final class TransporteHttp
         }
         if ($origen !== null && $origen !== '' && !in_array($origen, self::ORIGENES_PERMITIDOS, true)) {
             return new RespuestaHttp(403);
+        }
+        if ($this->exigirToken !== null && ($sinPermiso = ($this->exigirToken)($autorizacion)) !== null) {
+            return $sinPermiso;
         }
         if ($metodo !== 'POST') {
             return new RespuestaHttp(405, '', ['Allow' => 'POST']);

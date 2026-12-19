@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace McpCorreo\Web;
 
-use McpCorreo\Almacen\BaseDatos;
-use McpCorreo\Almacen\Fecha;
 use McpCorreo\Almacen\Registro;
 use McpCorreo\Envios\ColaEnvios;
 use McpCorreo\Envios\EnvioRechazado;
 use McpCorreo\Mcp\RespuestaHttp;
+use McpCorreo\Seguridad\Acceso;
 
 /**
  * Panel de aprobación de envíos. Solo una persona con el usuario y la contraseña del .env puede entrar.
@@ -18,19 +17,15 @@ use McpCorreo\Mcp\RespuestaHttp;
  */
 final class Panel
 {
-    private const MAX_INTENTOS = 5;
+    private readonly string $usuario;
 
     public function __construct(
         private readonly ColaEnvios $cola,
         private readonly Registro $registro,
-        private readonly BaseDatos $bd,
+        private readonly Acceso $acceso,
         private readonly string $base,
-        private readonly string $usuario,
-        private readonly string $hashContrasena,
     ) {
-        if (!str_starts_with($hashContrasena, '$2y$') && !str_starts_with($hashContrasena, '$argon2')) {
-            throw new \InvalidArgumentException('PANEL_CONTRASENA_HASH debe ser un hash de password_hash().');
-        }
+        $this->usuario = $acceso->usuario;
     }
 
     /**
@@ -66,26 +61,25 @@ final class Panel
 
     private function entrar(array $post, array &$sesion, string $ip, \DateTimeImmutable $ahora): RespuestaHttp
     {
-        $st = $this->bd->pdo->prepare('SELECT COUNT(*) FROM intentos_acceso WHERE ip = ? AND fecha > ?');
-        $st->execute([$ip, Fecha::utc($ahora->modify('-15 minutes'))]);
-        if ((int) $st->fetchColumn() >= self::MAX_INTENTOS) {
+        $csrfOk = is_string($post['csrf'] ?? null) && hash_equals($sesion['csrf'], $post['csrf']);
+        $resultado = $this->acceso->verificar(
+            is_string($post['usuario'] ?? null) ? $post['usuario'] : '',
+            is_string($post['contrasena'] ?? null) ? $post['contrasena'] : '',
+            $csrfOk,
+            $ip,
+            'panel',
+            $ahora,
+        );
+        if ($resultado === Acceso::BLOQUEADO) {
             return $this->formularioEntrada($sesion, 'Demasiados intentos. Espera 15 minutos.', 429);
         }
-
-        $usuario = is_string($post['usuario'] ?? null) ? $post['usuario'] : '';
-        $contrasena = is_string($post['contrasena'] ?? null) ? $post['contrasena'] : '';
-        $csrfOk = is_string($post['csrf'] ?? null) && hash_equals($sesion['csrf'], $post['csrf']);
-        $ok = password_verify($contrasena, $this->hashContrasena);   // siempre se calcula, para no revelar tiempos
-        if (!$csrfOk || !$ok || !hash_equals($this->usuario, $usuario)) {
-            $this->bd->pdo->prepare('INSERT INTO intentos_acceso (ip, fecha) VALUES (?, ?)')->execute([$ip, Fecha::utc($ahora)]);
-            $this->registro->anotar('acceso_fallido', 'panel', null, $ip, $ahora);
+        if ($resultado !== Acceso::OK) {
             return $this->formularioEntrada($sesion, 'Usuario o contraseña incorrectos.', 401);
         }
 
         $sesion['panel_usuario'] = $this->usuario;
         $sesion['csrf'] = bin2hex(random_bytes(32));
         $sesion['regenerar'] = true;   // index.php regenera el id de sesión
-        $this->registro->anotar('acceso', $this->usuario, null, $ip, $ahora);
         return new RespuestaHttp(303, '', ['Location' => $this->base]);
     }
 

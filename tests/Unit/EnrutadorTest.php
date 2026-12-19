@@ -34,7 +34,7 @@ final class EnrutadorTest extends TestCase
     {
         $sesion = [];
         $cuerpo = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list']);
-        $r = $this->app()->atender('POST', '/' . self::RUTA_MCP, '160.79.104.10', null, $cuerpo, [], $sesion);
+        $r = $this->app(['MCP_AUTENTICACION' => 'ninguna'])->atender('POST', '/' . self::RUTA_MCP, '160.79.104.10', null, $cuerpo, [], $sesion);
         $nombres = array_column(json_decode($r->cuerpo, true)['result']['tools'], 'name');
         self::assertSame(['listar_correos', 'leer_correo', 'crear_borrador', 'listar_plantillas', 'solicitar_envio', 'estado_envios'], $nombres);
         self::assertNotContains('enviar_correo', $nombres, 'Claude no tiene herramienta para enviar directo');

@@ -20,6 +20,12 @@ Claude no puede enviar por su cuenta. Los envíos se aprueban en el panel (`/<PA
 los límites del `.env`; el cron `php scripts/procesar-cola.php /ruta/.env` envía los que quedaron en espera.
 Cada correo lleva pie legal y enlace de baja firmado.
 
+## Conectar en claude.ai
+
+En Configuración > Conectores > Agregar conector personalizado, pega `https://<tu-subdominio>/<MCP_RUTA_SECRETA>`.
+claude.ai abrirá la pantalla de autorización del conector: entra con `PANEL_USUARIO` y su contraseña. El conector
+usa OAuth 2.1 propio (registro dinámico de cliente y PKCE); no hace falta crear ningún cliente a mano.
+
 ## Probar en local
 
 ```bash

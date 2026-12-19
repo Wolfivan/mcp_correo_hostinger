@@ -15,7 +15,8 @@ final class Html
         return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
-    public static function pagina(string $titulo, string $cuerpo, int $estado = 200): RespuestaHttp
+    /** @param list<string> $destinosFormulario orígenes extra a los que un formulario puede terminar redirigiendo */
+    public static function pagina(string $titulo, string $cuerpo, int $estado = 200, array $destinosFormulario = []): RespuestaHttp
     {
         $html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -34,7 +35,9 @@ final class Html
 
         return new RespuestaHttp($estado, $html, [
             'Content-Type' => 'text/html; charset=utf-8',
-            'Content-Security-Policy' => self::CSP,
+            'Content-Security-Policy' => $destinosFormulario === []
+                ? self::CSP
+                : str_replace("form-action 'self'", "form-action 'self' " . implode(' ', $destinosFormulario), self::CSP),
             'X-Frame-Options' => 'DENY',
             'Referrer-Policy' => 'no-referrer',
         ]);

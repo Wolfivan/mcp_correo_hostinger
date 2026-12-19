@@ -3,6 +3,9 @@ Options -Indexes
 RewriteEngine On
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+# Pasa la cabecera Authorization (token OAuth) a PHP; algunos servidores la quitan.
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 RewriteRule ^ index.php [L]
 <FilesMatch "^\.">
     Require all denied

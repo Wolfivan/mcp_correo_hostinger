@@ -23,6 +23,8 @@ use McpCorreo\Herramientas\SolicitarEnvio;
 use McpCorreo\Mcp\Servidor;
 use McpCorreo\Mcp\TransporteHttp;
 use McpCorreo\Plantillas\Plantillas;
+use McpCorreo\OAuth\ServidorOAuth;
+use McpCorreo\Seguridad\Acceso;
 use McpCorreo\Seguridad\FiltroIp;
 use McpCorreo\Web\Enrutador;
 use McpCorreo\Web\PaginaBaja;
@@ -50,11 +52,21 @@ final class Aplicacion
             new EstadoEnvios($cola, $reloj),
         ], $registrarError);
 
-        $mcp = new TransporteHttp($servidor, $config->texto('MCP_RUTA_SECRETA'), FiltroIp::desdeTexto($config->texto('MCP_IPS_PERMITIDAS')));
-        $base = '/' . $config->texto('PANEL_RUTA');
-        $panel = new Panel($cola, $registro, $bd, $base, $config->texto('PANEL_USUARIO'), $config->texto('PANEL_CONTRASENA_HASH'));
+        $acceso = new Acceso($bd, $registro, $config->texto('PANEL_USUARIO'), $config->texto('PANEL_CONTRASENA_HASH'));
+        $rutaMcp = $config->texto('MCP_RUTA_SECRETA');
+        $oauth = match ($config->texto('MCP_AUTENTICACION', 'oauth')) {
+            'oauth' => new ServidorOAuth($bd, $registro, $acceso, $config->texto('URL_PUBLICA'), $rutaMcp, self::lista(
+                $config->texto('OAUTH_REDIRECCIONES', 'https://claude.ai/api/mcp/auth_callback,http://localhost/callback,http://127.0.0.1/callback')
+            )),
+            'ninguna' => null,
+            default => throw new \RuntimeException('MCP_AUTENTICACION debe ser oauth o ninguna.'),
+        };
+        $exigirToken = $oauth === null ? null : static fn (string $autorizacion) => $oauth->exigirToken($autorizacion, $reloj());
 
-        return new Enrutador($mcp, $panel, new PaginaBaja($bajas, $registro), $config->texto('PANEL_RUTA'), $reloj);
+        $mcp = new TransporteHttp($servidor, $rutaMcp, FiltroIp::desdeTexto($config->texto('MCP_IPS_PERMITIDAS')), $exigirToken);
+        $panel = new Panel($cola, $registro, $acceso, '/' . $config->texto('PANEL_RUTA'));
+
+        return new Enrutador($mcp, $panel, new PaginaBaja($bajas, $registro), $config->texto('PANEL_RUTA'), $reloj, $oauth);
     }
 
     public static function cola(Config $config, BaseDatos $bd, Registro $registro, Bajas $bajas, ?Enviador $enviador = null): ColaEnvios
@@ -73,6 +85,12 @@ final class Aplicacion
             $config->entero('LIMITE_ENVIOS_DIA', 15),
             $config->texto('EMPRESA_PIE', 'Vitta Minds S.A.S. · Chía, Cundinamarca, Colombia'),
         );
+    }
+
+    /** @return list<string> */
+    private static function lista(string $texto): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', $texto)), static fn (string $v): bool => $v !== ''));
     }
 
     public static function buzon(Config $config): BuzonInterface
