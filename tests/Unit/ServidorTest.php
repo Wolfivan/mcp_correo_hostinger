@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace McpCorreo\Tests\Unit;
 
 use McpCorreo\Buzon\BuzonSimulado;
+use McpCorreo\Herramientas\CrearBorrador;
 use McpCorreo\Herramientas\LeerCorreo;
 use McpCorreo\Herramientas\ListarCorreos;
 use McpCorreo\Mcp\Servidor;
@@ -17,7 +18,7 @@ final class ServidorTest extends TestCase
     protected function setUp(): void
     {
         $buzon = BuzonSimulado::conEjemplos();
-        $this->servidor = new Servidor([new ListarCorreos($buzon), new LeerCorreo($buzon)]);
+        $this->servidor = new Servidor([new ListarCorreos($buzon), new LeerCorreo($buzon), new CrearBorrador($buzon)]);
     }
 
     private function pedir(string $metodo, array $params = [], int|string|null $id = 1): ?array
@@ -48,10 +49,10 @@ final class ServidorTest extends TestCase
         self::assertNull($this->pedir('notifications/initialized', [], null));
     }
 
-    public function testToolsListMuestraLasDosHerramientas(): void
+    public function testToolsListMuestraLasTresHerramientas(): void
     {
         $nombres = array_column($this->pedir('tools/list')['result']['tools'], 'name');
-        self::assertSame(['listar_correos', 'leer_correo'], $nombres);
+        self::assertSame(['listar_correos', 'leer_correo', 'crear_borrador'], $nombres);
     }
 
     public function testListarCorreosDevuelveDelMasRecienteAlMasAntiguo(): void
@@ -128,5 +129,23 @@ final class ServidorTest extends TestCase
         self::assertSame(-32603, $r['error']['code']);
         self::assertStringNotContainsString('secreta', json_encode($r));
         self::assertInstanceOf(\RuntimeException::class, $registrado);
+    }
+
+    public function testBuzonCaidoSeInformaComoErrorDeHerramienta(): void
+    {
+        $caido = new class implements \McpCorreo\Buzon\BuzonInterface {
+            public function listar(string $carpeta, int $limite, bool $soloNoLeidos): array
+            {
+                throw new \McpCorreo\Buzon\BuzonNoDisponible('El buzón no respondió.', 0, new \RuntimeException('auth failed for comercial@example.com'));
+            }
+            public function leer(string $carpeta, int $uid): ?\McpCorreo\Buzon\Correo { return null; }
+            public function guardarBorrador(\McpCorreo\Buzon\Borrador $borrador): string { return ''; }
+        };
+        $registrado = null;
+        $servidor = new Servidor([new ListarCorreos($caido)], function (\Throwable $e) use (&$registrado): void { $registrado = $e; });
+        $r = $servidor->manejar('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"listar_correos"}}');
+        self::assertTrue($r['result']['isError']);
+        self::assertStringNotContainsString('comercial@', json_encode($r));
+        self::assertNotNull($registrado);
     }
 }

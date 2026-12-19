@@ -3,20 +3,20 @@
 Registro del avance del conector. Se actualiza al cerrar cada fase o cuando cambia su estado.
 Reglas de trabajo: [reglas-y-flujo.md](reglas-y-flujo.md).
 
-**Fase actual: 1 · Servidor MCP mínimo** (terminada en local; falta subirla a GitHub).
+**Fase actual: 2 · Buzón real** (código terminado y probado contra un servidor IMAP de prueba; falta probarlo con el buzón de Hostinger).
 
 ```mermaid
 flowchart TD
-  F0["Fase 0 · Reglas ✅"] --> F1["Fase 1 · Servidor MCP mínimo 🔵 aquí"]
-  F1 --> F2["Fase 2 · Buzón real"] --> F3["Fase 3 · Despliegue y conexión"]
+  F0["Fase 0 · Reglas ✅"] --> F1["Fase 1 · Servidor MCP mínimo ✅"]
+  F1 --> F2["Fase 2 · Buzón real 🔵 aquí"] --> F3["Fase 3 · Despliegue y conexión"]
   F3 --> F4["Fase 4 · Envío seguro"] --> F5["Fase 5 · Versión 1.0"] --> F6["Fase 6 · Prospección"]
 ```
 
 | Fase | Qué se entrega | Estado | Qué se necesita para empezarla |
 | --- | --- | --- | --- |
 | 0. Reglas | Reglas de trabajo, `.gitignore`, `.env.example`, Gitleaks, script de verificación | ✅ Terminada | Nada |
-| 1. Servidor MCP mínimo | Protocolo MCP en PHP, `listar_correos` y `leer_correo` con buzón simulado, pruebas | 🔵 Terminada en local, pendiente de subir | Nada |
-| 2. Buzón real | Lectura por IMAP y borradores en el buzón de Hostinger | ⏳ Pendiente | Dominio y buzón creados; PHP con extensión `imap`; GitHub conectado |
+| 1. Servidor MCP mínimo | Protocolo MCP en PHP, `listar_correos` y `leer_correo` con buzón simulado, pruebas | ✅ Terminada (pendiente de subir a GitHub) | Nada |
+| 2. Buzón real | Lectura por IMAP y borradores en el buzón de Hostinger | 🔵 En curso | Dominio y buzón creados; PHP con extensión `imap`; GitHub conectado |
 | 3. Despliegue y conexión | Subdominio con SSL, ruta secreta, filtro de IP, conector agregado en claude.ai | ⏳ Pendiente | Subdominio creado; Git de hPanel enlazado a `main` |
 | 4. Envío seguro | `enviar_correo` con aprobación, plantillas, límites diarios, logs, OAuth | ⏳ Pendiente | SPF, DKIM y DMARC configurados |
 | 5. Versión 1.0 | Las 7 puertas en verde, escaneo OWASP ZAP, etiqueta `v1.0.0` en `main` | ⏳ Pendiente | Correr `scripts/verificar-produccion.ps1` en el PC de desarrollo |
@@ -32,7 +32,7 @@ flowchart TD
 - [x] `scripts/verificar-produccion.ps1` y `sonar-project.properties` (SonarQube compartido de VittalMind)
 - [ ] Primera corrida real del script en el PC de desarrollo
 
-### Fase 1 · Servidor MCP mínimo 🔵
+### Fase 1 · Servidor MCP mínimo ✅
 - [x] Núcleo JSON-RPC / MCP: `initialize`, `ping`, `tools/list`, `tools/call`, notificaciones
 - [x] Transporte HTTP: ruta secreta, filtro de IP de Anthropic, validación de origen, límite de tamaño
 - [x] Herramientas `listar_correos` y `leer_correo` con validación de argumentos
@@ -43,13 +43,20 @@ flowchart TD
 - [ ] Subir la rama `desarrollo` a GitHub
 - [ ] Definir licencia del repositorio
 
-### Fase 2 · Buzón real
-- [ ] `BuzonImap` que implementa `BuzonInterface` (lectura, carpetas, no leídos)
-- [ ] `crear_borrador` guardando en la carpeta Borradores
-- [ ] Pruebas contra un buzón de prueba, nunca el comercial
+### Fase 2 · Buzón real 🔵
+- [x] `BuzonImap` con `webklex/php-imap`: funciona aunque Hostinger no tenga la extensión `imap` de PHP ([decisión 0002](decisiones/0002-imap-con-webklex.md))
+- [x] Todos los datos de conexión salen del `.env` (`IMAP_HOST`, `IMAP_PUERTO`, `IMAP_CIFRADO`, `IMAP_CARPETA_BORRADORES`, `CORREO_DIRECCION`, `CORREO_CONTRASENA`); nada queda escrito en el código
+- [x] Herramienta `crear_borrador`: guarda en Borradores con PHPMailer, valida destinatarios y bloquea la inyección de cabeceras; nunca envía
+- [x] Los errores del buzón llegan a Claude como "el buzón no respondió", sin servidor, usuario ni contraseña
+- [x] 51 pruebas unitarias en verde y 2 de integración contra un servidor IMAP de prueba (pymap): listar, leer y guardar borrador
+- [x] `scripts/probar-buzon.php` para probar la conexión con el `.env` real
+- [ ] Llenar el `.env` con los datos del buzón de Hostinger
+- [ ] Correr `php scripts/probar-buzon.php <ruta-al-.env>` y anotar la carpeta de borradores real
+- [ ] Confirmar en hPanel PHP 8.3 o superior con las extensiones `openssl`, `mbstring`, `iconv`, `zip` y `fileinfo`
 
 ## Bitácora
 
 | Fecha | Cambio |
 | --- | --- |
+| 2026-12-19 | Fase 2: lectura IMAP, `crear_borrador` y script de prueba; probado contra servidor IMAP de prueba. Falta el buzón real. |
 | 2026-12-19 | Fase 0 terminada. Fase 1 terminada en local: commit inicial en `desarrollo`, 31 pruebas en verde. |

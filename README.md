@@ -3,7 +3,7 @@
 Servidor [MCP](https://modelcontextprotocol.io) en PHP que permite a Claude trabajar con un buzón de correo
 alojado en Hostinger: listar y leer correos, crear borradores y enviar **solo con aprobación humana**.
 
-> Estado: fase 1 (servidor mínimo con buzón simulado). Aún no se conecta a un buzón real.
+> Estado: fase 2 (lectura por IMAP y borradores). Ver [docs/fases.md](docs/fases.md).
 
 ## Herramientas
 
@@ -11,6 +11,7 @@ alojado en Hostinger: listar y leer correos, crear borradores y enviar **solo co
 | --- | --- |
 | `listar_correos` | Lista correos de una carpeta (más recientes primero) |
 | `leer_correo` | Lee un correo por su `uid`, marcado como contenido externo |
+| `crear_borrador` | Guarda un correo en Borradores para revisión humana; no envía |
 
 ## Probar en local
 
@@ -20,6 +21,15 @@ vendor/bin/phpunit
 cp .env.example /ruta/fuera/del/repo/.env   # y llena MCP_RUTA_SECRETA (32+ caracteres)
 CONECTOR_ENV_PATH=/ruta/fuera/del/repo/.env php -S 127.0.0.1:8080 -t public public/index.php
 ```
+
+## Probar con un buzón real
+
+```bash
+# BUZON_MODO=imap y los datos IMAP en el .env (fuera del repo)
+php scripts/probar-buzon.php /ruta/fuera/del/repo/.env
+```
+
+Requiere PHP 8.3+ con `openssl`, `mbstring`, `iconv`, `zip` y `fileinfo`. No necesita la extensión `imap`.
 
 ## Seguridad
 

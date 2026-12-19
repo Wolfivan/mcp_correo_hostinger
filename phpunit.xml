@@ -9,7 +9,15 @@
         <testsuite name="Unitarias">
             <directory>tests/Unit</directory>
         </testsuite>
+        <testsuite name="Integracion">
+            <directory>tests/Integracion</directory>
+        </testsuite>
     </testsuites>
+    <groups>
+        <exclude>
+            <group>integracion</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>src</directory>

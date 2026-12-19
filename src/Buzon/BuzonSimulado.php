@@ -37,6 +37,15 @@ final class BuzonSimulado implements BuzonInterface
         return array_slice($correos, 0, $limite);
     }
 
+    /** @var list<Borrador> */
+    public array $borradores = [];
+
+    public function guardarBorrador(Borrador $borrador): string
+    {
+        $this->borradores[] = $borrador;
+        return 'Drafts';
+    }
+
     public function leer(string $carpeta, int $uid): ?Correo
     {
         foreach ($this->carpetas[$carpeta] ?? [] as $correo) {

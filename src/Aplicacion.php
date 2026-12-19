@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace McpCorreo;
 
+use McpCorreo\Buzon\BuzonImap;
 use McpCorreo\Buzon\BuzonInterface;
 use McpCorreo\Buzon\BuzonSimulado;
+use McpCorreo\Herramientas\CrearBorrador;
 use McpCorreo\Herramientas\LeerCorreo;
 use McpCorreo\Herramientas\ListarCorreos;
 use McpCorreo\Mcp\Servidor;
@@ -18,7 +20,10 @@ final class Aplicacion
     public static function crear(Config $config, ?\Closure $registrarError = null): TransporteHttp
     {
         $buzon = self::buzon($config);
-        $servidor = new Servidor([new ListarCorreos($buzon), new LeerCorreo($buzon)], $registrarError);
+        $servidor = new Servidor(
+            [new ListarCorreos($buzon), new LeerCorreo($buzon), new CrearBorrador($buzon)],
+            $registrarError,
+        );
 
         return new TransporteHttp(
             $servidor,
@@ -27,12 +32,12 @@ final class Aplicacion
         );
     }
 
-    private static function buzon(Config $config): BuzonInterface
+    public static function buzon(Config $config): BuzonInterface
     {
         return match ($config->texto('BUZON_MODO', 'simulado')) {
             'simulado' => BuzonSimulado::conEjemplos(),
-            // 'imap' llega en la fase 2.
-            default => throw new \RuntimeException('BUZON_MODO no soportado todavía.'),
+            'imap' => BuzonImap::desdeConfig($config),
+            default => throw new \RuntimeException('BUZON_MODO debe ser simulado o imap.'),
         };
     }
 }

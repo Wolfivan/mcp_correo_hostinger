@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace McpCorreo\Mcp;
 
+use McpCorreo\Buzon\BuzonNoDisponible;
 use McpCorreo\Herramientas\ArgumentoInvalido;
 use McpCorreo\Herramientas\Herramienta;
 
@@ -16,7 +17,7 @@ final class Servidor
 {
     public const VERSIONES_SOPORTADAS = ['2025-11-25', '2025-06-18', '2025-03-26'];
     public const NOMBRE = 'mcp-correo-hostinger';
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.2.0';
 
     private const ERROR_PARSEO = -32700;
     private const PETICION_INVALIDA = -32600;
@@ -121,8 +122,11 @@ final class Servidor
         try {
             $texto = $this->herramientas[$nombre]->ejecutar($argumentos);
             return $this->exito($id, ['content' => [['type' => 'text', 'text' => $texto]], 'isError' => false]);
-        } catch (ArgumentoInvalido $e) {
-            // Error de uso: se devuelve a Claude para que corrija la llamada.
+        } catch (ArgumentoInvalido | BuzonNoDisponible $e) {
+            // Error de uso o buzón caído: se informa a Claude, sin detalles internos.
+            if ($e instanceof BuzonNoDisponible && $e->getPrevious() !== null && $this->registrarError !== null) {
+                ($this->registrarError)($e->getPrevious());
+            }
             return $this->exito($id, ['content' => [['type' => 'text', 'text' => $e->getMessage()]], 'isError' => true]);
         }
     }
