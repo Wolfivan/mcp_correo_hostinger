@@ -12,6 +12,13 @@ alojado en Hostinger: listar y leer correos, crear borradores y enviar **solo co
 | `listar_correos` | Lista correos de una carpeta (más recientes primero) |
 | `leer_correo` | Lee un correo por su `uid`, marcado como contenido externo |
 | `crear_borrador` | Guarda un correo en Borradores para revisión humana; no envía |
+| `listar_plantillas` | Muestra las plantillas de `plantillas/` y sus variables |
+| `solicitar_envio` | Pide enviar un correo (texto libre o plantilla); queda pendiente hasta que una persona lo apruebe |
+| `estado_envios` | Estado de las solicitudes y cupo que queda en la hora y en el día |
+
+Claude no puede enviar por su cuenta. Los envíos se aprueban en el panel (`/<PANEL_RUTA>`) y salen respetando
+los límites del `.env`; el cron `php scripts/procesar-cola.php /ruta/.env` envía los que quedaron en espera.
+Cada correo lleva pie legal y enlace de baja firmado.
 
 ## Probar en local
 

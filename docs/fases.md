@@ -18,7 +18,7 @@ flowchart TD
 | 1. Servidor MCP mínimo | Protocolo MCP en PHP, `listar_correos` y `leer_correo` con buzón simulado, pruebas | ✅ Terminada (pendiente de subir a GitHub) | Nada |
 | 2. Buzón real | Lectura por IMAP y borradores en el buzón de Hostinger | 🔵 En curso | Dominio y buzón creados; PHP con extensión `imap`; GitHub conectado |
 | 3. Despliegue y conexión | Subdominio con SSL, ruta secreta, filtro de IP, conector agregado en claude.ai | ⏳ Pendiente | Subdominio creado; Git de hPanel enlazado a `main` |
-| 4. Envío seguro | `enviar_correo` con aprobación, plantillas, límites diarios, logs, OAuth | ⏳ Pendiente | SPF, DKIM y DMARC configurados |
+| 4. Envío seguro | Envío con aprobación humana, plantillas, límites diarios, bajas, registro, OAuth | 🔵 En curso (falta OAuth) | SPF, DKIM y DMARC configurados antes de enviar de verdad |
 | 5. Versión 1.0 | Las 7 puertas en verde, escaneo OWASP ZAP, etiqueta `v1.0.0` en `main` | ⏳ Pendiente | Correr `scripts/verificar-produccion.ps1` en el PC de desarrollo |
 | 6. Prospección | Agentes clasificador, investigador y redactor; calentamiento del dominio | ⏳ Pendiente | Lista inicial de empresas y plantilla de primer contacto aprobada |
 
@@ -54,9 +54,24 @@ flowchart TD
 - [ ] Correr `php scripts/probar-buzon.php <ruta-al-.env>` y anotar la carpeta de borradores real
 - [ ] Confirmar en hPanel PHP 8.3 o superior con las extensiones `openssl`, `mbstring`, `iconv`, `zip` y `fileinfo`
 
+### Fase 4 · Envío seguro 🔵
+- [x] Claude no tiene herramienta para enviar directo: `solicitar_envio` deja el correo **pendiente** y solo una persona lo aprueba ([decisión 0003](decisiones/0003-envio-con-aprobacion.md))
+- [x] Panel de aprobación en una ruta secreta (`PANEL_RUTA`): usuario y hash de contraseña del `.env`, bloqueo tras 5 intentos fallidos en 15 minutos, token CSRF, cookie `Secure`/`HttpOnly`/`SameSite=Strict`, vista del diseño aislada con CSP `sandbox`
+- [x] Cola en SQLite (`DATOS_RUTA`, fuera de `public_html`) con límites por hora y por 24 horas (`LIMITE_ENVIOS_HORA`, `LIMITE_ENVIOS_DIA`); lo que no cabe espera su turno
+- [x] Envío por SMTP de Hostinger (`ENVIO_MODO=smtp`); `simulado` para pruebas. Tres fallos seguidos lo marcan `fallido`
+- [x] Plantillas Twig en `plantillas/<nombre>/` con plantilla `base` de marca; variables escapadas y validadas contra `meta.json`; herramienta `listar_plantillas`
+- [x] Bajas: enlace firmado con HMAC (`BAJAS_SECRETO`) y pie legal en cada correo, cabeceras `List-Unsubscribe` de un clic (RFC 8058); quien se da de baja no vuelve a recibir, ni aunque ya estuviera aprobado
+- [x] Registro de cada paso (solicitud, aprobación, envío, error, baja, accesos al panel) y herramienta `estado_envios`
+- [x] `scripts/procesar-cola.php` para el cron de Hostinger
+- [x] 102 pruebas unitarias en verde y prueba de punta a punta con `php -S` (solicitar → entrar al panel → aprobar → enviar dentro del límite → baja)
+- [ ] OAuth para el conector en claude.ai
+- [ ] SPF, DKIM y DMARC del dominio antes de pasar a `ENVIO_MODO=smtp`
+- [ ] Generar el hash del panel y los secretos en el `.env` de producción
+
 ## Bitácora
 
 | Fecha | Cambio |
 | --- | --- |
+| 2026-12-19 | Fase 4 (parte 1): cola con aprobación, panel, límites, plantillas, bajas y registro; 102 pruebas en verde. Falta OAuth. |
 | 2026-12-19 | Fase 2: lectura IMAP, `crear_borrador` y script de prueba; probado contra servidor IMAP de prueba. Falta el buzón real. |
 | 2026-12-19 | Fase 0 terminada. Fase 1 terminada en local: commit inicial en `desarrollo`, 31 pruebas en verde. |

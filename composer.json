@@ -7,7 +7,9 @@
         "php": ">=8.3",
         "ext-json": "*",
         "ext-mbstring": "*",
+        "ext-pdo_sqlite": "*",
         "phpmailer/phpmailer": "^7.0",
+        "twig/twig": "^3.0",
         "webklex/php-imap": "^6.2"
     },
     "require-dev": {

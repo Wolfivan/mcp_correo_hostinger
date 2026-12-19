@@ -6,7 +6,7 @@ namespace McpCorreo\Buzon;
 
 use PHPMailer\PHPMailer\PHPMailer;
 
-/** Convierte un Borrador en un mensaje MIME listo para guardar por IMAP (y, en la fase 4, enviar por SMTP). */
+/** Convierte un Borrador en un correo de PHPMailer: MIME para guardar por IMAP o listo para enviar por SMTP. */
 final class ArmadorMime
 {
     public function __construct(
@@ -15,7 +15,8 @@ final class ArmadorMime
     ) {
     }
 
-    public function armar(Borrador $borrador): string
+    /** @param array<string, string> $cabeceras cabeceras adicionales ya validadas (ej. List-Unsubscribe) */
+    public function crear(Borrador $borrador, array $cabeceras = []): PHPMailer
     {
         $correo = new PHPMailer(true);
         $correo->CharSet = PHPMailer::CHARSET_UTF8;
@@ -24,6 +25,9 @@ final class ArmadorMime
         $correo->setFrom($this->remitente, $this->nombreRemitente, false);
         foreach ($borrador->para as $destino) {
             $correo->addAddress($destino);
+        }
+        foreach ($cabeceras as $nombre => $valor) {
+            $correo->addCustomHeader($nombre, $valor);
         }
         $correo->Subject = $borrador->asunto;
         $texto = (string) preg_replace('/\r\n|\r|\n/', "\r\n", $borrador->cuerpoTexto);
@@ -34,8 +38,13 @@ final class ArmadorMime
         } else {
             $correo->Body = $texto;
         }
-        $correo->preSend();
+        return $correo;
+    }
 
+    public function armar(Borrador $borrador): string
+    {
+        $correo = $this->crear($borrador);
+        $correo->preSend();
         return $correo->getSentMIMEMessage();
     }
 }

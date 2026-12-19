@@ -1,0 +1,4 @@
+{
+    "descripcion": "Plantilla base de Vitta Minds: saludo, mensaje en párrafos y firma.",
+    "variables": ["nombre", "mensaje", "firma"]
+}

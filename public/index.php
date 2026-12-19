@@ -16,24 +16,47 @@ $registrar = static function (\Throwable $e): void {
 };
 
 try {
-    $transporte = Aplicacion::crear(Config::desdeArchivo($rutaEnv), $registrar);
+    $app = Aplicacion::crear(Config::desdeArchivo($rutaEnv), $registrar);
 } catch (\Throwable $e) {
     $registrar($e);
     http_response_code(503);
     exit;
 }
 
-$respuesta = $transporte->atender(
+$uri = $_SERVER['REQUEST_URI'] ?? '/';
+$sesion = [];
+if ($app->usaSesion($uri)) {
+    session_name('mcpcorreo');
+    session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
+    ini_set('session.use_strict_mode', '1');
+    session_start();
+    $sesion = $_SESSION;
+}
+
+$respuesta = $app->atender(
     $_SERVER['REQUEST_METHOD'] ?? 'GET',
-    $_SERVER['REQUEST_URI'] ?? '/',
+    $uri,
     $_SERVER['REMOTE_ADDR'] ?? '',
     $_SERVER['HTTP_ORIGIN'] ?? null,
     (string) file_get_contents('php://input', false, null, 0, 1_048_577),
+    $_POST,
+    $sesion,
 );
+
+if (session_status() === PHP_SESSION_ACTIVE) {
+    $regenerar = !empty($sesion['regenerar']);
+    unset($sesion['regenerar']);
+    $_SESSION = $sesion;
+    if ($regenerar) {
+        session_regenerate_id(true);
+    }
+    session_write_close();
+}
 
 http_response_code($respuesta->estado);
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
+header('Strict-Transport-Security: max-age=31536000');
 foreach ($respuesta->cabeceras as $nombre => $valor) {
     header("{$nombre}: {$valor}");
 }
