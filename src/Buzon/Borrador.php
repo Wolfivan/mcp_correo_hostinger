@@ -12,6 +12,8 @@ final class Borrador
         public readonly string $asunto,
         public readonly string $cuerpoTexto,
         public readonly ?string $cuerpoHtml = null,
+        /** Nombre que ve el destinatario; null usa el de la configuración. */
+        public readonly ?string $nombreRemitente = null,
     ) {
     }
 }

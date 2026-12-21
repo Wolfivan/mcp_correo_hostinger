@@ -123,6 +123,13 @@ final class PanelTest extends TestCase
         self::assertStringContainsString('&lt;script&gt;', $r->cuerpo);
     }
 
+    public function testPendienteMuestraElNombreDelRemitente(): void
+    {
+        $this->cola->solicitar(new Borrador(['c@example.com'], 'Hola', 'Texto', null, 'Laura <Gómez>'), null, 'claude', $this->ahora);
+        $this->entrar();
+        self::assertStringContainsString('De:</strong> Laura &lt;Gómez&gt;', $this->pedir('GET', '/')->cuerpo);
+    }
+
     public function testVistaHtmlVaAislada(): void
     {
         $id = $this->cola->solicitar(new Borrador(['c@example.com'], 'Hola', 'Texto', '<p>Diseño</p>'), 'base', 'claude', $this->ahora);

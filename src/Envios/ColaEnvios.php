@@ -39,8 +39,8 @@ final class ColaEnvios
         }
         $f = \McpCorreo\Almacen\Fecha::utc($ahora);
         $this->bd->pdo->prepare(
-            'INSERT INTO envios (creado, actualizado, estado, para, asunto, texto, html, plantilla) VALUES (?, ?, \'pendiente\', ?, ?, ?, ?, ?)'
-        )->execute([$f, $f, $borrador->para[0], $borrador->asunto, $borrador->cuerpoTexto, $borrador->cuerpoHtml, $plantilla]);
+            'INSERT INTO envios (creado, actualizado, estado, para, asunto, texto, html, plantilla, remitente) VALUES (?, ?, \'pendiente\', ?, ?, ?, ?, ?, ?)'
+        )->execute([$f, $f, $borrador->para[0], $borrador->asunto, $borrador->cuerpoTexto, $borrador->cuerpoHtml, $plantilla, $borrador->nombreRemitente]);
         $id = (int) $this->bd->pdo->lastInsertId();
         $this->registro->anotar('solicitud', $actor, $id, $borrador->para[0], $ahora);
         return $id;
@@ -143,7 +143,7 @@ final class ColaEnvios
                 ? (string) preg_replace('~</body>~i', $pieHtml . '</body>', $html, 1)
                 : $html . $pieHtml;
         }
-        $borrador = new Borrador([$envio['para']], $envio['asunto'], $envio['texto'] . $pieTexto, $html);
+        $borrador = new Borrador([$envio['para']], $envio['asunto'], $envio['texto'] . $pieTexto, $html, $envio['remitente'] ?? null);
         $cabeceras = [
             'List-Unsubscribe' => '<' . $enlace . '>',
             'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',

@@ -24,7 +24,7 @@ final class ArmadorMime
         $correo->CharSet = PHPMailer::CHARSET_UTF8;
         $correo->Encoding = PHPMailer::ENCODING_QUOTED_PRINTABLE;
         $correo->XMailer = ' ';
-        $correo->setFrom($this->remitente, $this->nombreRemitente, false);
+        $correo->setFrom($this->remitente, $borrador->nombreRemitente ?? $this->nombreRemitente, false);
         foreach ($borrador->para as $destino) {
             $correo->addAddress($destino);
         }

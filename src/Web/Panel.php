@@ -153,6 +153,7 @@ final class Panel
         foreach ($pendientes as $e) {
             $id = (int) $e['id'];
             $h .= '<div class="tarjeta"><p><strong>#' . $id . ' · Para:</strong> ' . Html::e($e['para'])
+                . ($e['remitente'] !== null ? '<br><strong>De:</strong> ' . Html::e($e['remitente']) : '')
                 . '<br><strong>Asunto:</strong> ' . Html::e($e['asunto'])
                 . ($e['plantilla'] !== null ? '<br><span class="muted">Plantilla: ' . Html::e($e['plantilla'])
                     . ' · <a href="' . Html::e($this->base) . '/ver/' . $id . '" target="_blank" rel="noopener">ver diseño</a></span>' : '')

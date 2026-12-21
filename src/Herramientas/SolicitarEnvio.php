@@ -37,6 +37,8 @@ final class SolicitarEnvio implements Herramienta
             'type' => 'object',
             'properties' => [
                 'para' => ['type' => 'string', 'format' => 'email'],
+                'remitente' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 80,
+                    'description' => 'Nombre que verá el destinatario como remitente (ej. "Equipo comercial · Vitta Minds"). Si no se indica, se usa el de la configuración.'],
                 'asunto' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 200],
                 'cuerpo' => ['type' => 'string', 'maxLength' => 20000, 'description' => 'Texto plano, si no usas plantilla'],
                 'plantilla' => ['type' => 'string', 'description' => 'Nombre de la plantilla'],
@@ -51,6 +53,7 @@ final class SolicitarEnvio implements Herramienta
     {
         $para = Validacion::destinatarios($argumentos, 'para', 1);
         $asunto = Validacion::textoUnaLinea($argumentos, 'asunto', 200);
+        $remitente = isset($argumentos['remitente']) ? Validacion::textoUnaLinea($argumentos, 'remitente', 80) : null;
         $usaPlantilla = isset($argumentos['plantilla']);
         if ($usaPlantilla === isset($argumentos['cuerpo'])) {
             throw new ArgumentoInvalido('Indica "cuerpo" o "plantilla", uno de los dos.');
@@ -62,10 +65,10 @@ final class SolicitarEnvio implements Herramienta
                 throw new ArgumentoInvalido('"variables" debe ser un objeto con textos.');
             }
             $r = $this->plantillas->renderizar($argumentos['plantilla'], $variables);
-            $borrador = new Borrador($para, $asunto, $r['texto'], $r['html']);
+            $borrador = new Borrador($para, $asunto, $r['texto'], $r['html'], $remitente);
             $plantilla = $argumentos['plantilla'];
         } else {
-            $borrador = new Borrador($para, $asunto, Validacion::textoLargo($argumentos, 'cuerpo', 20000));
+            $borrador = new Borrador($para, $asunto, Validacion::textoLargo($argumentos, 'cuerpo', 20000), null, $remitente);
             $plantilla = null;
         }
 

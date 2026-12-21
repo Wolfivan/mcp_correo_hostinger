@@ -51,6 +51,28 @@ final class HerramientasEnvioTest extends TestCase
         self::assertStringContainsString('Ana', (string) $fila['html']);
     }
 
+    public function testElNombreDelRemitenteViajaHastaElEnvio(): void
+    {
+        $this->solicitar->ejecutar(['para' => 'ana@example.com', 'asunto' => 'Hola', 'cuerpo' => 'Texto',
+            'remitente' => 'Equipo comercial · Vitta Minds']);
+        $fila = $this->cola->listar(null, 1)[0];
+        self::assertSame('Equipo comercial · Vitta Minds', $fila['remitente']);
+
+        $this->cola->aprobar((int) $fila['id'], 'ivan', ($this->reloj)());
+        $this->cola->procesar(($this->reloj)());
+        self::assertSame('Equipo comercial · Vitta Minds', $this->enviador->enviados[0][0]->nombreRemitente);
+    }
+
+    public function testSinRemitenteSeUsaElDeLaConfiguracion(): void
+    {
+        $this->solicitar->ejecutar(['para' => 'ana@example.com', 'asunto' => 'Hola', 'cuerpo' => 'Texto']);
+        $fila = $this->cola->listar(null, 1)[0];
+        self::assertNull($fila['remitente']);
+        $this->cola->aprobar((int) $fila['id'], 'ivan', ($this->reloj)());
+        $this->cola->procesar(($this->reloj)());
+        self::assertNull($this->enviador->enviados[0][0]->nombreRemitente);
+    }
+
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function argumentosMalos(): iterable
     {
@@ -58,6 +80,8 @@ final class HerramientasEnvioTest extends TestCase
         yield 'cuerpo y plantilla' => [['para' => 'a@example.com', 'asunto' => 'x', 'cuerpo' => 'y', 'plantilla' => 'base']];
         yield 'dos destinatarios' => [['para' => 'a@example.com, b@example.com', 'asunto' => 'x', 'cuerpo' => 'y']];
         yield 'correo inválido' => [['para' => 'no-es-correo', 'asunto' => 'x', 'cuerpo' => 'y']];
+        yield 'remitente con salto de línea' => [['para' => 'a@example.com', 'asunto' => 'x', 'cuerpo' => 'y', 'remitente' => "Ana\r\nBcc: x@example.com"]];
+        yield 'remitente muy largo' => [['para' => 'a@example.com', 'asunto' => 'x', 'cuerpo' => 'y', 'remitente' => str_repeat('a', 81)]];
         yield 'asunto con salto' => [['para' => 'a@example.com', 'asunto' => "x\r\nBcc: z@example.com", 'cuerpo' => 'y']];
         yield 'variables como lista' => [['para' => 'a@example.com', 'asunto' => 'x', 'plantilla' => 'base', 'variables' => ['a', 'b']]];
     }
