@@ -8,6 +8,7 @@ use McpCorreo\Almacen\Registro;
 use McpCorreo\Envios\ColaEnvios;
 use McpCorreo\Envios\EnvioRechazado;
 use McpCorreo\Mcp\RespuestaHttp;
+use McpCorreo\Plantillas\ImagenesIncrustadas;
 use McpCorreo\Seguridad\Acceso;
 
 /**
@@ -24,6 +25,7 @@ final class Panel
         private readonly Registro $registro,
         private readonly Acceso $acceso,
         private readonly string $base,
+        private readonly ?ImagenesIncrustadas $imagenes = null,
     ) {
         $this->usuario = $acceso->usuario;
     }
@@ -176,7 +178,8 @@ final class Panel
         if ($envio === null || $envio['html'] === null) {
             return new RespuestaHttp(404);
         }
-        return new RespuestaHttp(200, (string) $envio['html'], [
+        $html = (string) $envio['html'];
+        return new RespuestaHttp(200, $this->imagenes?->comoDatos($html) ?? $html, [
             'Content-Type' => 'text/html; charset=utf-8',
             'Content-Security-Policy' => "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src https: data:",
             'X-Frame-Options' => 'DENY',

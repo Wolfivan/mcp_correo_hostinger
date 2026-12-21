@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace McpCorreo\Buzon;
 
+use McpCorreo\Plantillas\ImagenesIncrustadas;
 use PHPMailer\PHPMailer\PHPMailer;
 
 /** Convierte un Borrador en un correo de PHPMailer: MIME para guardar por IMAP o listo para enviar por SMTP. */
@@ -12,6 +13,7 @@ final class ArmadorMime
     public function __construct(
         private readonly string $remitente,
         private readonly string $nombreRemitente,
+        private readonly ?ImagenesIncrustadas $imagenes = null,
     ) {
     }
 
@@ -35,6 +37,7 @@ final class ArmadorMime
             $correo->isHTML(true);
             $correo->Body = $borrador->cuerpoHtml;
             $correo->AltBody = $texto;
+            $this->imagenes?->incrustar($correo, $borrador->cuerpoHtml);
         } else {
             $correo->Body = $texto;
         }

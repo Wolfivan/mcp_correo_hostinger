@@ -7,6 +7,7 @@ namespace McpCorreo\Envios;
 use McpCorreo\Buzon\ArmadorMime;
 use McpCorreo\Buzon\Borrador;
 use McpCorreo\Config;
+use McpCorreo\Plantillas\ImagenesIncrustadas;
 use PHPMailer\PHPMailer\PHPMailer;
 
 /** Envío real por el SMTP del dominio. Todos los datos salen del .env. */
@@ -23,7 +24,11 @@ final class EnviadorSmtp implements Enviador
             throw new \RuntimeException('SMTP_CIFRADO debe ser ssl o tls.');
         }
         return new self(
-            new ArmadorMime($config->texto('CORREO_DIRECCION'), $config->texto('CORREO_NOMBRE_REMITENTE', '')),
+            new ArmadorMime(
+                $config->texto('CORREO_DIRECCION'),
+                $config->texto('CORREO_NOMBRE_REMITENTE', ''),
+                ImagenesIncrustadas::desdeConfig($config),
+            ),
             [
                 'host' => $config->texto('SMTP_HOST'),
                 'puerto' => $config->entero('SMTP_PUERTO', 465),
