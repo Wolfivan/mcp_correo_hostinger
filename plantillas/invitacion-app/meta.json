@@ -1,0 +1,4 @@
+{
+    "descripcion": "Invitación a probar la app Vitta Minds: herramientas, biblioteca, ayuda y enlaces a App Store y Google Play. «intro» es un párrafo corto y personal al inicio.",
+    "variables": ["nombre", "intro", "firma"]
+}
