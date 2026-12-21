@@ -38,7 +38,7 @@ final class SolicitarEnvio implements Herramienta
             'properties' => [
                 'para' => ['type' => 'string', 'format' => 'email'],
                 'remitente' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 80,
-                    'description' => 'Nombre que verá el destinatario como remitente (ej. "Equipo comercial · Vitta Minds"). Si no se indica, se usa el de la configuración.'],
+                    'description' => 'Nombre que verá el destinatario como remitente (ej. "Vitta Minds · Equipo comercial"). Si no se indica, se usa el de la configuración.'],
                 'asunto' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 200],
                 'cuerpo' => ['type' => 'string', 'maxLength' => 20000, 'description' => 'Texto plano, si no usas plantilla'],
                 'plantilla' => ['type' => 'string', 'description' => 'Nombre de la plantilla'],
