@@ -118,13 +118,27 @@ final class ServidorTest extends TestCase
     public function testErrorInternoNoFiltraDetalles(): void
     {
         $rota = new class implements \McpCorreo\Herramientas\Herramienta {
-            public function nombre(): string { return 'rota'; }
-            public function descripcion(): string { return ''; }
-            public function esquemaEntrada(): array { return ['type' => 'object']; }
-            public function ejecutar(array $argumentos): string { throw new \RuntimeException('clave=secreta'); }
+            public function nombre(): string
+            {
+                return 'rota';
+            }
+            public function descripcion(): string
+            {
+                return '';
+            }
+            public function esquemaEntrada(): array
+            {
+                return ['type' => 'object'];
+            }
+            public function ejecutar(array $argumentos): string
+            {
+                throw new \RuntimeException('clave=secreta');
+            }
         };
         $registrado = null;
-        $servidor = new Servidor([$rota], function (\Throwable $e) use (&$registrado): void { $registrado = $e; });
+        $servidor = new Servidor([$rota], function (\Throwable $e) use (&$registrado): void {
+            $registrado = $e;
+        });
         $r = $servidor->manejar('{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"rota"}}');
         self::assertSame(-32603, $r['error']['code']);
         self::assertStringNotContainsString('secreta', json_encode($r));
@@ -138,11 +152,19 @@ final class ServidorTest extends TestCase
             {
                 throw new \McpCorreo\Buzon\BuzonNoDisponible('El buzón no respondió.', 0, new \RuntimeException('auth failed for comercial@example.com'));
             }
-            public function leer(string $carpeta, int $uid): ?\McpCorreo\Buzon\Correo { return null; }
-            public function guardarBorrador(\McpCorreo\Buzon\Borrador $borrador): string { return ''; }
+            public function leer(string $carpeta, int $uid): ?\McpCorreo\Buzon\Correo
+            {
+                return null;
+            }
+            public function guardarBorrador(\McpCorreo\Buzon\Borrador $borrador): string
+            {
+                return '';
+            }
         };
         $registrado = null;
-        $servidor = new Servidor([new ListarCorreos($caido)], function (\Throwable $e) use (&$registrado): void { $registrado = $e; });
+        $servidor = new Servidor([new ListarCorreos($caido)], function (\Throwable $e) use (&$registrado): void {
+            $registrado = $e;
+        });
         $r = $servidor->manejar('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"listar_correos"}}');
         self::assertTrue($r['result']['isError']);
         self::assertStringNotContainsString('comercial@', json_encode($r));

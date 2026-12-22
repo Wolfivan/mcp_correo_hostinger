@@ -50,8 +50,10 @@ final class Servidor
         }
 
         $id = $mensaje['id'] ?? null;
-        if (($mensaje['jsonrpc'] ?? null) !== '2.0' || !is_string($mensaje['method'] ?? null)
-            || ($id !== null && !is_string($id) && !is_int($id))) {
+        if (
+            ($mensaje['jsonrpc'] ?? null) !== '2.0' || !is_string($mensaje['method'] ?? null)
+            || ($id !== null && !is_string($id) && !is_int($id))
+        ) {
             return $this->error(is_string($id) || is_int($id) ? $id : null, self::PETICION_INVALIDA, 'Petición JSON-RPC inválida.');
         }
 
@@ -82,7 +84,10 @@ final class Servidor
         }
     }
 
-    /** @param array<string, mixed> $params */
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
     private function inicializar(array $params): array
     {
         $pedida = $params['protocolVersion'] ?? null;
@@ -107,7 +112,10 @@ final class Servidor
         return $lista;
     }
 
-    /** @param array<string, mixed> $params */
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
     private function llamarHerramienta(string|int $id, array $params): array
     {
         $nombre = $params['name'] ?? null;
@@ -131,11 +139,13 @@ final class Servidor
         }
     }
 
+    /** @return array<string, mixed> */
     private function exito(string|int $id, mixed $resultado): array
     {
         return ['jsonrpc' => '2.0', 'id' => $id, 'result' => $resultado];
     }
 
+    /** @return array<string, mixed> */
     private function error(string|int|null $id, int $codigo, string $mensaje): array
     {
         return ['jsonrpc' => '2.0', 'id' => $id, 'error' => ['code' => $codigo, 'message' => $mensaje]];

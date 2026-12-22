@@ -46,7 +46,7 @@ final class BaseDatos
         if ($version < 2) {
             $this->esquema2();
         }
-        if ($version < 3) {
+        if ($version < 3) { // @phpstan-ignore smaller.alwaysTrue (deja de serlo con la versión 4)
             $this->pdo->exec('ALTER TABLE envios ADD COLUMN remitente TEXT');
         }
         $this->pdo->exec('PRAGMA user_version = ' . self::VERSION_ESQUEMA);

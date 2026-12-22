@@ -13,6 +13,7 @@ use PHPMailer\PHPMailer\PHPMailer;
 /** Envío real por el SMTP del dominio. Todos los datos salen del .env. */
 final class EnviadorSmtp implements Enviador
 {
+    /** @param array{host: string, puerto: int, cifrado: string, usuario: string, contrasena: string} $smtp */
     public function __construct(private readonly ArmadorMime $armador, private readonly array $smtp)
     {
     }

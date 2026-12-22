@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 /**
  * Envía los correos ya aprobados que caben en los límites. Para el cron de Hostinger (hPanel > Avanzado > Cron),
  * por ejemplo cada 10 minutos:
@@ -10,6 +8,8 @@ declare(strict_types=1);
  *
  * Solo imprime cantidades; nunca direcciones, contenido ni secretos.
  */
+
+declare(strict_types=1);
 
 use McpCorreo\Aplicacion;
 use McpCorreo\Almacen\BaseDatos;

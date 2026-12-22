@@ -346,8 +346,10 @@ final class ServidorOAuth
             return $this->json(400, ['error' => 'invalid_grant']);
         }
         $verificador = $p['code_verifier'] ?? '';
-        if (!preg_match('/^[A-Za-z0-9._~-]{43,128}$/', $verificador)
-            || !hash_equals($codigo['desafio'], self::b64(hash('sha256', $verificador, true)))) {
+        if (
+            !preg_match('/^[A-Za-z0-9._~-]{43,128}$/', $verificador)
+            || !hash_equals($codigo['desafio'], self::b64(hash('sha256', $verificador, true)))
+        ) {
             return $this->json(400, ['error' => 'invalid_grant']);
         }
         if (isset($p['resource']) && rtrim($p['resource'], '/') !== $codigo['recurso']) {
@@ -420,9 +422,11 @@ final class ServidorOAuth
             }
             $a = parse_url($uri);
             $b = parse_url($permitida);
-            if (is_array($a) && is_array($b) && ($a['scheme'] ?? '') === 'http' && ($b['scheme'] ?? '') === 'http'
-                && in_array($a['host'] ?? '', self::LOOPBACK, true) && ($a['host'] ?? '') === ($b['host'] ?? null)
-                && ($a['path'] ?? '') === ($b['path'] ?? '') && !isset($a['query'], $a['user'], $a['pass'])) {
+            if (
+                is_array($a) && is_array($b) && ($a['scheme'] ?? '') === 'http' && ($b['scheme'] ?? '') === 'http'
+                && in_array($a['host'] ?? '', self::LOOPBACK, true) && $a['host'] === ($b['host'] ?? null)
+                && ($a['path'] ?? '') === ($b['path'] ?? '') && !isset($a['query'], $a['user'], $a['pass'])
+            ) {
                 return true;
             }
         }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 use McpCorreo\Aplicacion;
 use McpCorreo\Config;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require_once dirname(__DIR__) . '/vendor/autoload.php';
 
 // El .env vive fuera de public_html. Ruta configurable por variable de entorno.
 $rutaEnv = getenv('CONECTOR_ENV_PATH') ?: dirname(__DIR__, 2) . '/conector-correo/.env';
@@ -61,4 +61,5 @@ header('Strict-Transport-Security: max-age=31536000');
 foreach ($respuesta->cabeceras as $nombre => $valor) {
     header("{$nombre}: {$valor}");
 }
-echo $respuesta->cuerpo;
+// El cuerpo ya viene armado: el HTML escapa cada dato con Html::e() y lo demás es JSON.
+echo $respuesta->cuerpo; // nosemgrep: php.lang.security.injection.echoed-request.echoed-request

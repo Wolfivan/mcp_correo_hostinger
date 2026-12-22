@@ -19,7 +19,7 @@ flowchart TD
 | 2. Buzón real | Lectura por IMAP y borradores en el buzón de Hostinger | 🔵 En curso | Dominio y buzón creados; PHP con extensión `imap`; GitHub conectado |
 | 3. Despliegue y conexión | Subdominio con SSL, ruta secreta, filtro de IP, conector agregado en claude.ai | ⏳ Pendiente | Subdominio creado; Git de hPanel enlazado a `main` |
 | 4. Envío seguro | Envío con aprobación humana, plantillas, límites diarios, bajas, registro, OAuth | ✅ Terminada en código | SPF, DKIM y DMARC configurados antes de enviar de verdad |
-| 5. Versión 1.0 | Las 7 puertas en verde, escaneo OWASP ZAP, etiqueta `v1.0.0` en `main` | ⏳ Pendiente | Correr `scripts/verificar-produccion.ps1` en el PC de desarrollo |
+| 5. Versión 1.0 | Las 7 puertas en verde, escaneo OWASP ZAP, etiqueta `v1.0.0` en `main` | 🔵 En curso | Etiqueta `v1.0.0` después de probar en Hostinger (fase 3) |
 | 6. Prospección | Agentes clasificador, investigador y redactor; calentamiento del dominio | ⏳ Pendiente | Lista inicial de empresas y plantilla de primer contacto aprobada |
 
 ## Detalle por fase
@@ -30,7 +30,7 @@ flowchart TD
 - [x] Gitleaks (`.gitleaks.toml`) y hook `scripts/hooks/pre-commit`, probado: bloquea contraseñas y archivos `.env`
 - [x] `SECURITY.md`, `CLAUDE.md`, decisión [0001](decisiones/0001-mcp-en-php-sobre-hostinger.md)
 - [x] `scripts/verificar-produccion.ps1` y `sonar-project.properties` (SonarQube compartido de VittalMind)
-- [ ] Primera corrida real del script en el PC de desarrollo
+- [x] Primera corrida real del script en el PC de desarrollo (2026-12-21)
 
 ### Fase 1 · Servidor MCP mínimo ✅
 - [x] Núcleo JSON-RPC / MCP: `initialize`, `ping`, `tools/list`, `tools/call`, notificaciones
@@ -71,10 +71,19 @@ flowchart TD
 - [ ] Generar el hash del panel y los secretos en el `.env` de producción
 - [ ] Probar la conexión real desde claude.ai (fase 3)
 
+### Fase 5 · Versión 1.0 🔵
+- [x] Imagen de pruebas con cobertura (`docker/pruebas/Dockerfile`)
+- [x] Escaneo activo de OWASP ZAP contra un conector desechable (`docker-compose.pruebas.yml`), con sesión del panel y token MCP
+- [x] `scripts/verificar-produccion.ps1` corre completo en PowerShell 5.1
+- [x] PSR-12 (PHP_CodeSniffer) y PHPStan nivel 6 en el script, en verde
+- [ ] Etiqueta `v1.0.0`
+
 ## Bitácora
 
 | Fecha | Cambio |
 | --- | --- |
+| 2026-12-21 | Primera corrida completa de las puertas en el PC, con SonarQube y ZAP activo. Se arregló el script y se agregó el entorno de pruebas. |
+| 2026-12-21 | Plantillas de marca con imágenes incrustadas, plantilla `invitacion-app` y nombre del remitente en `solicitar_envio`. |
 | 2026-12-19 | Fase 4 terminada en código: OAuth 2.1 propio (registro dinámico, PKCE, rotación de tokens); 118 pruebas en verde. Falta probarla en Hostinger. |
 | 2026-12-19 | Fase 4 (parte 1): cola con aprobación, panel, límites, plantillas, bajas y registro; 102 pruebas en verde. Falta OAuth. |
 | 2026-12-19 | Fase 2: lectura IMAP, `crear_borrador` y script de prueba; probado contra servidor IMAP de prueba. Falta el buzón real. |

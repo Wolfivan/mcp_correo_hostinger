@@ -1,0 +1,8 @@
+# Lista blanca: a las imágenes solo entra código. El .env nunca.
+*
+!composer.json
+!composer.lock
+!src
+!public
+!plantillas
+!docker/pruebas
