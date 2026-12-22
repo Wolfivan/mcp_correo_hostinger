@@ -10,6 +10,8 @@ require_once dirname(__DIR__) . '/vendor/autoload.php';
 // El .env vive fuera de public_html. Ruta configurable por variable de entorno.
 $rutaEnv = getenv('CONECTOR_ENV_PATH') ?: dirname(__DIR__, 2) . '/conector-correo/.env';
 
+ini_set('display_errors', '0');
+
 $registrar = static function (\Throwable $e): void {
     // Solo detalle técnico, nunca contenido de correos ni secretos.
     error_log(sprintf('[mcp-correo] %s en %s:%d', $e::class, basename($e->getFile()), $e->getLine()));
@@ -55,6 +57,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 }
 
 http_response_code($respuesta->estado);
+header_remove('X-Powered-By');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 header('Strict-Transport-Security: max-age=31536000');

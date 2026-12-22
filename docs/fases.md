@@ -74,6 +74,8 @@ flowchart TD
 ### Fase 5 · Versión 1.0 🔵
 - [x] Imagen de pruebas con cobertura (`docker/pruebas/Dockerfile`)
 - [x] Escaneo activo de OWASP ZAP contra un conector desechable (`docker-compose.pruebas.yml`), con sesión del panel y token MCP
+- [x] Corregido lo que encontró ZAP: con peticiones simultáneas la base se bloqueaba, no se contaban algunos intentos fallidos de entrada y el error mostraba detalles internos
+- [x] Todas las respuestas llevan CSP y `X-Frame-Options`; ya no se anuncia la versión de PHP
 - [x] `scripts/verificar-produccion.ps1` corre completo en PowerShell 5.1
 - [x] PSR-12 (PHP_CodeSniffer) y PHPStan nivel 6 en el script, en verde
 - [ ] Etiqueta `v1.0.0`

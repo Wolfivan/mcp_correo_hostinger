@@ -16,7 +16,7 @@ final class EnrutadorTest extends TestCase
     private const RUTA_MCP = 'ruta-secreta-de-prueba-0123456789abcdef';
     private const RUTA_PANEL = 'panel-de-prueba-1234567890';
 
-    private function app(array $extra = []): Enrutador
+    private function app(array $extra = [], ?BaseDatos $bd = null, ?\Closure $registrarError = null): Enrutador
     {
         $config = Config::desdeArreglo($extra + [
             'BAJAS_SECRETO' => str_repeat('s', 40),
@@ -27,7 +27,7 @@ final class EnrutadorTest extends TestCase
             'PANEL_USUARIO' => 'ivan',
             'PANEL_CONTRASENA_HASH' => password_hash('x', PASSWORD_BCRYPT, ['cost' => 4]),
         ]);
-        return Aplicacion::crear($config, null, BaseDatos::enMemoria(), new EnviadorSimulado());
+        return Aplicacion::crear($config, $registrarError, $bd ?? BaseDatos::enMemoria(), new EnviadorSimulado());
     }
 
     public function testMcpRegistraLasSeisHerramientas(): void
@@ -55,6 +55,34 @@ final class EnrutadorTest extends TestCase
         $sesion = [];
         $r = $this->app()->atender('GET', '/cualquier-cosa', '203.0.113.5', null, '', [], $sesion);
         self::assertSame(404, $r->estado);
+    }
+
+    public function testUnErrorInternoNoMuestraDetalles(): void
+    {
+        $sesion = [];
+        $errores = [];
+        $bd = BaseDatos::enMemoria();
+        $app = $this->app([], $bd, static function (\Throwable $e) use (&$errores): void {
+            $errores[] = $e;
+        });
+        $bd->pdo->exec('DROP TABLE intentos_acceso');
+        $r = $app->atender('POST', '/' . self::RUTA_PANEL . '/entrar', '203.0.113.5', null, '', ['usuario' => 'x'], $sesion);
+        self::assertSame(500, $r->estado);
+        self::assertSame('', $r->cuerpo);
+        self::assertCount(1, $errores);
+    }
+
+    public function testTodaRespuestaLlevaCabecerasDeSeguridad(): void
+    {
+        $sesion = [];
+        $app = $this->app();
+        foreach (['/cualquier-cosa', '/.well-known/oauth-authorization-server'] as $ruta) {
+            $cabeceras = $app->atender('GET', $ruta, '203.0.113.5', null, '', [], $sesion)->cabeceras;
+            self::assertSame("default-src 'none'; frame-ancestors 'none'", $cabeceras['Content-Security-Policy'], $ruta);
+            self::assertSame('DENY', $cabeceras['X-Frame-Options'], $ruta);
+        }
+        $panel = $app->atender('GET', '/' . self::RUTA_PANEL, '203.0.113.5', null, '', [], $sesion);
+        self::assertStringContainsString("form-action 'self'", $panel->cabeceras['Content-Security-Policy']);
     }
 
     public function testRutaDePanelCortaSeRechaza(): void
