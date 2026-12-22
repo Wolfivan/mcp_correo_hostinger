@@ -8,6 +8,7 @@ use McpCorreo\Almacen\Registro;
 use McpCorreo\Envios\ColaEnvios;
 use McpCorreo\Envios\EnvioRechazado;
 use McpCorreo\Mcp\RespuestaHttp;
+use McpCorreo\Plantillas\ImagenesIncrustadas;
 use McpCorreo\Seguridad\Acceso;
 
 /**
@@ -24,6 +25,7 @@ final class Panel
         private readonly Registro $registro,
         private readonly Acceso $acceso,
         private readonly string $base,
+        private readonly ?ImagenesIncrustadas $imagenes = null,
     ) {
         $this->usuario = $acceso->usuario;
     }
@@ -151,6 +153,7 @@ final class Panel
         foreach ($pendientes as $e) {
             $id = (int) $e['id'];
             $h .= '<div class="tarjeta"><p><strong>#' . $id . ' · Para:</strong> ' . Html::e($e['para'])
+                . ($e['remitente'] !== null ? '<br><strong>De:</strong> ' . Html::e($e['remitente']) : '')
                 . '<br><strong>Asunto:</strong> ' . Html::e($e['asunto'])
                 . ($e['plantilla'] !== null ? '<br><span class="muted">Plantilla: ' . Html::e($e['plantilla'])
                     . ' · <a href="' . Html::e($this->base) . '/ver/' . $id . '" target="_blank" rel="noopener">ver diseño</a></span>' : '')
@@ -176,7 +179,8 @@ final class Panel
         if ($envio === null || $envio['html'] === null) {
             return new RespuestaHttp(404);
         }
-        return new RespuestaHttp(200, (string) $envio['html'], [
+        $html = (string) $envio['html'];
+        return new RespuestaHttp(200, $this->imagenes?->comoDatos($html) ?? $html, [
             'Content-Type' => 'text/html; charset=utf-8',
             'Content-Security-Policy' => "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src https: data:",
             'X-Frame-Options' => 'DENY',

@@ -25,6 +25,15 @@ final class ArmadorMimeTest extends TestCase
         self::assertStringNotContainsString('PHPMailer', $mime);
     }
 
+    public function testElBorradorPuedeCambiarElNombreDelRemitente(): void
+    {
+        $mime = (new ArmadorMime('comercial@example.com', 'Vitta Minds'))->armar(
+            new Borrador(['sst@example.com'], 'Hola', 'Texto', null, 'Laura Gómez')
+        );
+        preg_match('/^From: (.+)$/m', $mime, $m);
+        self::assertSame('Laura Gómez <comercial@example.com>', trim(mb_decode_mimeheader($m[1])));
+    }
+
     public function testConHtmlIncluyeAlternativaEnTexto(): void
     {
         $mime = (new ArmadorMime('comercial@example.com', ''))->armar(

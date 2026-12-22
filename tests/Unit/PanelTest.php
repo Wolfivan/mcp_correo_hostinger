@@ -10,6 +10,7 @@ use McpCorreo\Buzon\Borrador;
 use McpCorreo\Envios\Bajas;
 use McpCorreo\Envios\ColaEnvios;
 use McpCorreo\Envios\EnviadorSimulado;
+use McpCorreo\Plantillas\ImagenesIncrustadas;
 use McpCorreo\Seguridad\Acceso;
 use McpCorreo\Web\Panel;
 use PHPUnit\Framework\TestCase;
@@ -122,6 +123,13 @@ final class PanelTest extends TestCase
         self::assertStringContainsString('&lt;script&gt;', $r->cuerpo);
     }
 
+    public function testPendienteMuestraElNombreDelRemitente(): void
+    {
+        $this->cola->solicitar(new Borrador(['c@example.com'], 'Hola', 'Texto', null, 'Laura <Gómez>'), null, 'claude', $this->ahora);
+        $this->entrar();
+        self::assertStringContainsString('De:</strong> Laura &lt;Gómez&gt;', $this->pedir('GET', '/')->cuerpo);
+    }
+
     public function testVistaHtmlVaAislada(): void
     {
         $id = $this->cola->solicitar(new Borrador(['c@example.com'], 'Hola', 'Texto', '<p>Diseño</p>'), 'base', 'claude', $this->ahora);
@@ -129,6 +137,22 @@ final class PanelTest extends TestCase
         $this->entrar();
         $r = $this->pedir('GET', "/ver/{$id}");
         self::assertStringStartsWith('sandbox', $r->cabeceras['Content-Security-Policy']);
+    }
+
+    public function testVistaHtmlMuestraLasImagenesDeLaMarca(): void
+    {
+        $carpeta = sys_get_temp_dir() . '/panel-img-' . bin2hex(random_bytes(4));
+        mkdir($carpeta);
+        file_put_contents($carpeta . '/logo.png', 'png');
+        $hash = password_hash('clave-correcta', PASSWORD_BCRYPT, ['cost' => 4]);
+        $registro = new Registro($this->bd);
+        $this->panel = new Panel($this->cola, $registro, new Acceso($this->bd, $registro, 'ivan', $hash), self::BASE, new ImagenesIncrustadas($carpeta));
+        $id = $this->cola->solicitar(new Borrador(['c@example.com'], 'Hola', 'Texto', '<img src="cid:logo">'), 'base', 'claude', $this->ahora);
+        $this->entrar();
+        $r = $this->pedir('GET', "/ver/{$id}");
+        unlink($carpeta . '/logo.png');
+        rmdir($carpeta);
+        self::assertStringContainsString('src="data:image/png;base64,' . base64_encode('png') . '"', $r->cuerpo);
     }
 
     public function testSalir(): void

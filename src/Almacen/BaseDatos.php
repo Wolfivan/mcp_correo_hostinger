@@ -7,7 +7,7 @@ namespace McpCorreo\Almacen;
 /** Base SQLite del conector: cola de envíos, bajas y registro. Vive fuera de public_html. */
 final class BaseDatos
 {
-    private const VERSION_ESQUEMA = 2;
+    private const VERSION_ESQUEMA = 3;
 
     private function __construct(public readonly \PDO $pdo)
     {
@@ -45,6 +45,9 @@ final class BaseDatos
         }
         if ($version < 2) {
             $this->esquema2();
+        }
+        if ($version < 3) {
+            $this->pdo->exec('ALTER TABLE envios ADD COLUMN remitente TEXT');
         }
         $this->pdo->exec('PRAGMA user_version = ' . self::VERSION_ESQUEMA);
         $this->pdo->commit();

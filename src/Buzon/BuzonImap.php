@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace McpCorreo\Buzon;
 
 use McpCorreo\Config;
+use McpCorreo\Plantillas\ImagenesIncrustadas;
 use Webklex\PHPIMAP\Client;
 use Webklex\PHPIMAP\ClientManager;
 use Webklex\PHPIMAP\Message;
@@ -43,7 +44,11 @@ final class BuzonImap implements BuzonInterface
                 'timeout' => $config->entero('IMAP_TIEMPO_ESPERA', 20),
             ],
             $config->texto('IMAP_CARPETA_BORRADORES'),
-            new ArmadorMime($config->texto('CORREO_DIRECCION'), $config->texto('CORREO_NOMBRE_REMITENTE', '')),
+            new ArmadorMime(
+                $config->texto('CORREO_DIRECCION'),
+                $config->texto('CORREO_NOMBRE_REMITENTE', ''),
+                ImagenesIncrustadas::desdeConfig($config),
+            ),
         );
     }
 

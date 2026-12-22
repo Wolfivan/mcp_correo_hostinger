@@ -22,6 +22,7 @@ use McpCorreo\Herramientas\ListarPlantillas;
 use McpCorreo\Herramientas\SolicitarEnvio;
 use McpCorreo\Mcp\Servidor;
 use McpCorreo\Mcp\TransporteHttp;
+use McpCorreo\Plantillas\ImagenesIncrustadas;
 use McpCorreo\Plantillas\Plantillas;
 use McpCorreo\OAuth\ServidorOAuth;
 use McpCorreo\Seguridad\Acceso;
@@ -40,7 +41,7 @@ final class Aplicacion
         $registro = new Registro($bd);
         $bajas = new Bajas($bd, $config->texto('BAJAS_SECRETO'), rtrim($config->texto('URL_PUBLICA'), '/') . '/baja');
         $cola = self::cola($config, $bd, $registro, $bajas, $enviador);
-        $plantillas = new Plantillas($config->texto('PLANTILLAS_RUTA', dirname(__DIR__) . '/plantillas'));
+        $plantillas = new Plantillas(self::rutaPlantillas($config));
         $buzon = self::buzon($config);
 
         $servidor = new Servidor([
@@ -64,7 +65,7 @@ final class Aplicacion
         $exigirToken = $oauth === null ? null : static fn (string $autorizacion) => $oauth->exigirToken($autorizacion, $reloj());
 
         $mcp = new TransporteHttp($servidor, $rutaMcp, FiltroIp::desdeTexto($config->texto('MCP_IPS_PERMITIDAS')), $exigirToken);
-        $panel = new Panel($cola, $registro, $acceso, '/' . $config->texto('PANEL_RUTA'));
+        $panel = new Panel($cola, $registro, $acceso, '/' . $config->texto('PANEL_RUTA'), ImagenesIncrustadas::desdeConfig($config));
 
         return new Enrutador($mcp, $panel, new PaginaBaja($bajas, $registro), $config->texto('PANEL_RUTA'), $reloj, $oauth);
     }
@@ -85,6 +86,11 @@ final class Aplicacion
             $config->entero('LIMITE_ENVIOS_DIA', 15),
             $config->texto('EMPRESA_PIE', 'Vitta Minds S.A.S. · Chía, Cundinamarca, Colombia'),
         );
+    }
+
+    public static function rutaPlantillas(Config $config): string
+    {
+        return $config->texto('PLANTILLAS_RUTA', dirname(__DIR__) . '/plantillas');
     }
 
     /** @return list<string> */
