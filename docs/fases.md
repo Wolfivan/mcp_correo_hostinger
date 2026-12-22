@@ -3,7 +3,7 @@
 Registro del avance del conector. Se actualiza al cerrar cada fase o cuando cambia su estado.
 Reglas de trabajo: [reglas-y-flujo.md](reglas-y-flujo.md).
 
-**Fase actual: 2 · Buzón real** (código terminado y probado contra un servidor IMAP de prueba; falta probarlo con el buzón de Hostinger).
+**Fase actual: 2 · Buzón real** (código terminado y en `main`; falta probarlo con el buzón de Hostinger).
 
 ```mermaid
 flowchart TD
@@ -15,7 +15,7 @@ flowchart TD
 | Fase | Qué se entrega | Estado | Qué se necesita para empezarla |
 | --- | --- | --- | --- |
 | 0. Reglas | Reglas de trabajo, `.gitignore`, `.env.example`, Gitleaks, script de verificación | ✅ Terminada | Nada |
-| 1. Servidor MCP mínimo | Protocolo MCP en PHP, `listar_correos` y `leer_correo` con buzón simulado, pruebas | ✅ Terminada (pendiente de subir a GitHub) | Nada |
+| 1. Servidor MCP mínimo | Protocolo MCP en PHP, `listar_correos` y `leer_correo` con buzón simulado, pruebas | ✅ Terminada | Nada |
 | 2. Buzón real | Lectura por IMAP y borradores en el buzón de Hostinger | 🔵 En curso | Dominio y buzón creados; PHP con extensión `imap`; GitHub conectado |
 | 3. Despliegue y conexión | Subdominio con SSL, ruta secreta, filtro de IP, conector agregado en claude.ai | ⏳ Pendiente | Subdominio creado; Git de hPanel enlazado a `main` |
 | 4. Envío seguro | Envío con aprobación humana, plantillas, límites diarios, bajas, registro, OAuth | ✅ Terminada en código | SPF, DKIM y DMARC configurados antes de enviar de verdad |
@@ -40,7 +40,7 @@ flowchart TD
 - [x] Buzón simulado para desarrollo y pruebas
 - [x] 31 pruebas unitarias en verde; prueba de extremo a extremo con servidor PHP local
 - [x] CI de GitHub Actions (pruebas + Gitleaks) y Dependabot
-- [ ] Subir la rama `desarrollo` a GitHub
+- [x] Subir `desarrollo` y `main` a GitHub (2026-12-22)
 - [ ] Definir licencia del repositorio
 
 ### Fase 2 · Buzón real 🔵
@@ -84,6 +84,7 @@ flowchart TD
 
 | Fecha | Cambio |
 | --- | --- |
+| 2026-12-22 | Todas las puertas en verde; primera publicación de `desarrollo` y `main` en GitHub. |
 | 2026-12-21 | Primera corrida completa de las puertas en el PC, con SonarQube y ZAP activo. Se arregló el script y se agregó el entorno de pruebas. |
 | 2026-12-21 | Plantillas de marca con imágenes incrustadas, plantilla `invitacion-app` y nombre del remitente en `solicitar_envio`. |
 | 2026-12-19 | Fase 4 terminada en código: OAuth 2.1 propio (registro dinámico, PKCE, rotación de tokens); 118 pruebas en verde. Falta probarla en Hostinger. |

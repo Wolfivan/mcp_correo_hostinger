@@ -99,7 +99,9 @@ Paso "5 SonarQube Quality Gate" {
   }
   docker run --rm --network $SonarNetwork -e SONAR_HOST_URL=http://sonarqube:9000 -e SONAR_TOKEN=$token `
     -v "${repo}:/repo" -w /repo sonarsource/sonar-scanner-cli:11 `
-    -Dsonar.projectBaseDir=/repo -Dsonar.working.directory=/tmp/scannerwork -Dsonar.qualitygate.wait=true
+    "-Dsonar.projectBaseDir=/repo" "-Dsonar.working.directory=/tmp/scannerwork" "-Dsonar.qualitygate.wait=true"
+  # Sin comillas, PowerShell parte los -D; si el análisis no corre, el Quality Gate que responde Sonar es el anterior.
+  if ($LASTEXITCODE -ne 0) { Write-Host "El análisis de Sonar no terminó bien."; return }
   $gate = (Invoke-RestMethod "$SonarUrl/api/qualitygates/project_status?projectKey=$ProjectKey" -Headers $h).projectStatus.status
   Write-Host "Quality Gate: $gate"
   if ($gate -ne "OK") { $global:LASTEXITCODE = 1 } else { $global:LASTEXITCODE = 0 }
