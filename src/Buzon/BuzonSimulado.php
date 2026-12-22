@@ -17,12 +17,31 @@ final class BuzonSimulado implements BuzonInterface
         $hoy = new \DateTimeImmutable('2026-12-19T09:00:00-05:00');
         return new self([
             'INBOX' => [
-                new Correo(3, 'gestion.humana@example.com', 'Re: Programa de bienestar para el equipo', $hoy, false,
-                    "Hola, nos interesa la propuesta. ¿Podemos reunirnos el martes?"),
-                new Correo(2, 'boletin@example.org', 'Novedades de diciembre', $hoy->modify('-1 day'), true,
-                    'Boletín informativo.'),
-                new Correo(1, 'sst@example.com', 'Solicitud de cotización', $hoy->modify('-3 days'), true,
-                    'Buenos días, quisiera una cotización para 40 personas.', ['requisitos.pdf']),
+                new Correo(
+                    3,
+                    'gestion.humana@example.com',
+                    'Re: Programa de bienestar para el equipo',
+                    $hoy,
+                    false,
+                    "Hola, nos interesa la propuesta. ¿Podemos reunirnos el martes?"
+                ),
+                new Correo(
+                    2,
+                    'boletin@example.org',
+                    'Novedades de diciembre',
+                    $hoy->modify('-1 day'),
+                    true,
+                    'Boletín informativo.'
+                ),
+                new Correo(
+                    1,
+                    'sst@example.com',
+                    'Solicitud de cotización',
+                    $hoy->modify('-3 days'),
+                    true,
+                    'Buenos días, quisiera una cotización para 40 personas.',
+                    ['requisitos.pdf']
+                ),
             ],
         ]);
     }

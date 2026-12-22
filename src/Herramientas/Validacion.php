@@ -52,8 +52,10 @@ final class Validacion
         }
         $limpias = [];
         foreach ($valor as $direccion) {
-            if (!is_string($direccion) || preg_match('/[\r\n,;<>]/', $direccion)
-                || filter_var($direccion, FILTER_VALIDATE_EMAIL) === false) {
+            if (
+                !is_string($direccion) || preg_match('/[\r\n,;<>]/', $direccion)
+                || filter_var($direccion, FILTER_VALIDATE_EMAIL) === false
+            ) {
                 throw new ArgumentoInvalido("{$clave} contiene una dirección de correo inválida.");
             }
             $limpias[] = strtolower($direccion);
@@ -65,8 +67,10 @@ final class Validacion
     public static function textoUnaLinea(array $args, string $clave, int $maximo): string
     {
         $valor = $args[$clave] ?? null;
-        if (!is_string($valor) || trim($valor) === '' || mb_strlen($valor) > $maximo
-            || preg_match('/[\x00-\x1F\x7F]/u', $valor)) {
+        if (
+            !is_string($valor) || trim($valor) === '' || mb_strlen($valor) > $maximo
+            || preg_match('/[\x00-\x1F\x7F]/u', $valor)
+        ) {
             throw new ArgumentoInvalido("{$clave} debe ser texto de una sola línea, de 1 a {$maximo} caracteres.");
         }
         return trim($valor);

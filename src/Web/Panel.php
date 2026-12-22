@@ -61,6 +61,10 @@ final class Panel
         return $this->inicio($sesion, $ahora, null);
     }
 
+    /**
+     * @param array<string, mixed> $post
+     * @param array<string, mixed> $sesion
+     */
     private function entrar(array $post, array &$sesion, string $ip, \DateTimeImmutable $ahora): RespuestaHttp
     {
         $csrfOk = is_string($post['csrf'] ?? null) && hash_equals($sesion['csrf'], $post['csrf']);
@@ -85,6 +89,10 @@ final class Panel
         return new RespuestaHttp(303, '', ['Location' => $this->base]);
     }
 
+    /**
+     * @param array<string, mixed> $post
+     * @param array<string, mixed> $sesion
+     */
     private function accion(string $subruta, array $post, array &$sesion, \DateTimeImmutable $ahora): RespuestaHttp
     {
         $mensaje = '';
@@ -116,6 +124,7 @@ final class Panel
         return $this->inicio($sesion, $ahora, $mensaje);
     }
 
+    /** @param array<string, mixed> $post */
     private function id(array $post): int
     {
         $id = $post['id'] ?? '';
@@ -125,6 +134,7 @@ final class Panel
         return (int) $id;
     }
 
+    /** @param array{enviados: int, fallidos: int, bloqueados: int, en_espera: int} $r */
     private function resumen(array $r): string
     {
         return "Aprobado. Enviados ahora: {$r['enviados']}. En espera por límite: {$r['en_espera']}."
@@ -132,6 +142,7 @@ final class Panel
             . ($r['bloqueados'] > 0 ? " Bloqueados por baja: {$r['bloqueados']}." : '');
     }
 
+    /** @param array<string, mixed> $sesion */
     private function inicio(array $sesion, \DateTimeImmutable $ahora, ?string $mensaje): RespuestaHttp
     {
         $csrf = Html::e($sesion['csrf']);
@@ -187,6 +198,7 @@ final class Panel
         ]);
     }
 
+    /** @param array<string, mixed> $sesion */
     private function formularioEntrada(array $sesion, ?string $error, int $estado = 200): RespuestaHttp
     {
         return Html::pagina('Entrar', '<h1>Panel de envíos</h1><div class="tarjeta">'

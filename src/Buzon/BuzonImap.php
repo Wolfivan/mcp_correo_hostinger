@@ -18,6 +18,7 @@ final class BuzonImap implements BuzonInterface
 {
     private ?Client $cliente = null;
 
+    /** @param array<string, mixed> $conexion */
     public function __construct(
         private readonly array $conexion,
         private readonly string $carpetaBorradores,

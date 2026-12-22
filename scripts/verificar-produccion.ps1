@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Puertas de calidad y seguridad que deben pasar antes de fusionar en main.
 
@@ -31,8 +31,13 @@ $resultados = [ordered]@{}
 function Paso($nombre, [scriptblock]$accion, [bool]$bloquea = $true) {
   Write-Host "`n=== $nombre ===" -ForegroundColor Cyan
   $log = Join-Path $reporte (($nombre -replace '[^\w]+', '_') + ".log")
-  & $accion *>&1 | Tee-Object -FilePath $log
-  $ok = ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE)
+  $global:LASTEXITCODE = 0
+  $exito = $true
+  # Docker escribe su progreso por stderr; con "Stop", PowerShell 5.1 lo tomaría como error y cortaría el script.
+  $ErrorActionPreference = "Continue"
+  try { & $accion *>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $log | Out-Host }
+  catch { $exito = $false; "ERROR: $_" | Tee-Object -FilePath $log -Append | Out-Host }
+  $ok = ($exito -and $LASTEXITCODE -eq 0)
   $estado = if ($ok) { "OK" } elseif ($bloquea) { "FALLA" } else { "AVISO" }
   $resultados[$nombre] = $estado
   Write-Host "--> $estado" -ForegroundColor $(if ($ok) { "Green" } elseif ($bloquea) { "Red" } else { "Yellow" })
@@ -44,8 +49,17 @@ if (Test-Path "$repo\composer.json") {
   Paso "1 Pruebas PHPUnit" {
     docker run --rm -v "${repo}:/app" -w /app composer:2 install --no-interaction --prefer-dist
     if ($LASTEXITCODE -ne 0) { return }
-    docker run --rm -v "${repo}:/app" -w /app php:8.3-cli `
+    docker build -q -t mcp-correo-pruebas docker/pruebas
+    if ($LASTEXITCODE -ne 0) { return }
+    # Se monta en /repo, la misma ruta que usa el escáner de Sonar, para que encuentre la cobertura.
+    docker run --rm --user root -v "${repo}:/repo" -w /repo mcp-correo-pruebas `
       vendor/bin/phpunit --log-junit reportes/cobertura/junit.xml --coverage-clover reportes/cobertura/clover.xml
+  }
+  Paso "1b Estilo PSR-12" {
+    docker run --rm -v "${repo}:/repo:ro" -w /repo mcp-correo-pruebas phpcs -n -q
+  }
+  Paso "1c PHPStan nivel 6" {
+    docker run --rm -v "${repo}:/repo:ro" -w /repo mcp-correo-pruebas phpstan analyse --no-progress --memory-limit=1G
   }
 } else { $resultados["1 Pruebas PHPUnit"] = "SIN CODIGO AUN" }
 
@@ -96,10 +110,19 @@ Paso "5 SonarQube Quality Gate" {
 if (-not $SinZap -and (Test-Path "$repo\docker-compose.pruebas.yml")) {
   Paso "6 DAST OWASP ZAP" {
     docker compose -f docker-compose.pruebas.yml up -d --build
-    Start-Sleep -Seconds 10
-    docker run --rm --network mcp-correo-pruebas -v "${reporte}:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable `
-      zap-baseline.py -t http://conector:8080 -r zap.html -J zap.json -l WARN
     $codigo = $LASTEXITCODE
+    if ($codigo -eq 0) {
+      $variables = docker compose -f docker-compose.pruebas.yml exec -T conector php /pruebas/sembrar.php
+      $codigo = $LASTEXITCODE
+    }
+    if ($codigo -eq 0) {
+      $entorno = @($variables | Where-Object { $_ -match '^ZAP_[A-Z]+=' } | ForEach-Object { "-e"; $_ })
+      docker run --rm --network mcp-correo-pruebas @entorno -v "${reporte}:/zap/wrk:rw" `
+        -v "${repo}\docker\pruebas\zap.yaml:/zap/plan.yaml:ro" ghcr.io/zaproxy/zaproxy:stable `
+        zap.sh -cmd -autorun /zap/plan.yaml
+      $codigo = $LASTEXITCODE
+    }
+    if ($codigo -eq 0 -and -not (Test-Path "$reporte\zap.json")) { Write-Host "ZAP no dejó informe."; $codigo = 1 }
     docker compose -f docker-compose.pruebas.yml down
     $global:LASTEXITCODE = $codigo
   }

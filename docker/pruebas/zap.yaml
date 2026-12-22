@@ -1,0 +1,105 @@
+# Escaneo ACTIVO de OWASP ZAP (ataca de verdad) contra el conector de pruebas, con sesión del panel y token MCP.
+# Las variables ZAP_* las entrega docker/pruebas/sembrar.php.
+env:
+  contexts:
+    - name: conector
+      urls:
+        - http://conector:8080
+      includePaths:
+        - http://conector:8080.*
+      excludePaths:
+        - http://conector:8080/[^/]+/salir.*
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: replacer
+    parameters:
+      deleteAllRules: true
+    rules:
+      - description: token MCP
+        matchType: req_header
+        matchString: Authorization
+        replacementString: Bearer ${ZAP_TOKEN}
+      - description: sesion del panel
+        matchType: req_header
+        matchString: Cookie
+        replacementString: ${ZAP_SESION}
+  - type: requestor
+    requests:
+      - url: http://conector:8080${ZAP_PANEL}
+        method: GET
+        responseCode: 200
+      - url: http://conector:8080${ZAP_PANEL}/ver/2
+        method: GET
+        responseCode: 200
+      - url: http://conector:8080${ZAP_BAJA}
+        method: GET
+        responseCode: 200
+      - url: http://conector:8080${ZAP_AUTORIZAR}
+        method: GET
+        responseCode: 200
+      - url: http://conector:8080/.well-known/oauth-authorization-server
+        method: GET
+        responseCode: 200
+      - url: http://conector:8080/oauth/registro
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"client_name":"ZAP","redirect_uris":["https://claude.ai/api/mcp/auth_callback"]}'
+        responseCode: 201
+      - url: http://conector:8080/oauth/token
+        method: POST
+        headers:
+          - "Content-Type: application/x-www-form-urlencoded"
+        data: grant_type=authorization_code&client_id=${ZAP_CLIENTE}&code=abc&redirect_uri=x&code_verifier=abc
+        responseCode: 400
+      - url: http://conector:8080${ZAP_MCP}
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"listar_correos","arguments":{"carpeta":"INBOX","limite":5}}}'
+        responseCode: 200
+      - url: http://conector:8080${ZAP_MCP}
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"leer_correo","arguments":{"uid":1}}}'
+        responseCode: 200
+      - url: http://conector:8080${ZAP_MCP}
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"solicitar_envio","arguments":{"para":"zap@example.com","asunto":"Hola","cuerpo":"Hola"}}}'
+        responseCode: 200
+  - type: spider
+    parameters:
+      context: conector
+      maxDuration: 2
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: activeScan
+    parameters:
+      context: conector
+      maxScanDurationInMins: 25
+      maxRuleDurationInMins: 4
+      threadPerHost: 4
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: zap.html
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap.json
+  - type: exitStatus
+    parameters:
+      errorLevel: Medium
+      warnLevel: Low
+      okExitValue: 0
+      warnExitValue: 0
+      errorExitValue: 1

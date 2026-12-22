@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 /**
  * Prueba de conexión al buzón real, solo lectura salvo que pidas --borrador.
  *
@@ -12,6 +10,8 @@ declare(strict_types=1);
  * --borrador, guarda un borrador de prueba dirigido a la dirección indicada.
  * No imprime contraseñas ni contenido de correos.
  */
+
+declare(strict_types=1);
 
 use McpCorreo\Buzon\Borrador;
 use McpCorreo\Buzon\BuzonImap;

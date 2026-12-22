@@ -56,7 +56,9 @@ final class EstadoEnvios implements Herramienta
             'enviado' => $f['enviado'],
         ], $filas);
 
-        return json_encode(['cupo_restante' => $this->cola->cupo(($this->reloj)()), 'envios' => $envios],
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return json_encode(
+            ['cupo_restante' => $this->cola->cupo(($this->reloj)()), 'envios' => $envios],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+        );
     }
 }

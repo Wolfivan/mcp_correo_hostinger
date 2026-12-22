@@ -15,7 +15,6 @@ use PHPUnit\Framework\TestCase;
 
 final class ColaEnviosTest extends TestCase
 {
-
     private BaseDatos $bd;
     private Bajas $bajas;
     private EnviadorSimulado $enviador;

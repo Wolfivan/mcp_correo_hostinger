@@ -129,7 +129,10 @@ final class ColaEnvios
         return $resumen;
     }
 
-    /** @return array{Borrador, array<string, string>} */
+    /**
+     * @param array<string, mixed> $envio
+     * @return array{Borrador, array<string, string>}
+     */
     private function conPie(array $envio): array
     {
         $enlace = $this->bajas->enlace($envio['para']);

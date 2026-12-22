@@ -1,0 +1,21 @@
+# Conector desechable para OWASP ZAP: buzón y envío simulados. El .dockerignore deja fuera el .env.
+name: mcp-correo-pruebas
+services:
+  conector:
+    build:
+      context: .
+      dockerfile: docker/pruebas/conector.Dockerfile
+    environment:
+      CONECTOR_ENV_PATH: /tmp/pruebas.env
+      PHP_CLI_SERVER_WORKERS: "4"
+      BUZON_MODO: simulado
+      ENVIO_MODO: simulado
+      DATOS_RUTA: /tmp/conector.sqlite
+      URL_PUBLICA: https://conector-pruebas.example.com
+      MCP_IPS_PERMITIDAS: 0.0.0.0/0
+      PANEL_USUARIO: pruebas
+      EMPRESA_PIE: Empresa de prueba
+    networks: [pruebas]
+networks:
+  pruebas:
+    name: mcp-correo-pruebas

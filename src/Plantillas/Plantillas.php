@@ -58,8 +58,10 @@ final class Plantillas
             throw new ArgumentoInvalido('La plantilla ' . $nombre . ' usa exactamente estas variables: ' . implode(', ', $meta['variables']) . '.');
         }
         foreach ($variables as $clave => $valor) {
-            if (!is_string($valor) || mb_strlen($valor) > 5000 || !mb_check_encoding($valor, 'UTF-8')
-                || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $valor)) {
+            if (
+                !is_string($valor) || mb_strlen($valor) > 5000 || !mb_check_encoding($valor, 'UTF-8')
+                || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $valor)
+            ) {
                 throw new ArgumentoInvalido("La variable {$clave} debe ser texto de hasta 5000 caracteres.");
             }
         }
