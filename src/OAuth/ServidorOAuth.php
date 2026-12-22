@@ -130,7 +130,9 @@ final class ServidorOAuth
     {
         $st = $this->bd->pdo->prepare('SELECT COUNT(*) FROM oauth_clientes WHERE ip = ? AND creado > ?');
         $st->execute([$ip, Fecha::utc($ahora->modify('-1 hour'))]);
-        if ((int) $st->fetchColumn() >= self::REGISTROS_POR_IP_HORA) {
+        $registros = (int) $st->fetchColumn();
+        $st->closeCursor(); // ver Acceso::verificar
+        if ($registros >= self::REGISTROS_POR_IP_HORA) {
             return $this->json(429, ['error' => 'slow_down']);
         }
 
@@ -331,6 +333,7 @@ final class ServidorOAuth
         $st = $this->bd->pdo->prepare('SELECT * FROM oauth_codigos WHERE hash = ?');
         $st->execute([$hash]);
         $codigo = $st->fetch();
+        $st->closeCursor();
         if ($codigo === false || $codigo['client_id'] !== $clientId || $codigo['vence'] <= Fecha::utc($ahora)) {
             return $this->json(400, ['error' => 'invalid_grant']);
         }
@@ -365,6 +368,7 @@ final class ServidorOAuth
         $st = $this->bd->pdo->prepare("SELECT * FROM oauth_tokens WHERE hash = ? AND tipo = 'renovacion'");
         $st->execute([$hash]);
         $token = $st->fetch();
+        $st->closeCursor();
         if ($token === false || $token['client_id'] !== $clientId || $token['vence'] <= Fecha::utc($ahora)) {
             return $this->json(400, ['error' => 'invalid_grant']);
         }

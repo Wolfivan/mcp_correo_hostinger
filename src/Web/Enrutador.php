@@ -11,6 +11,12 @@ use McpCorreo\Mcp\TransporteHttp;
 /** Reparte cada petición: /baja (pública), /<PANEL_RUTA> (panel) y todo lo demás al servidor MCP. */
 final class Enrutador
 {
+    /** Mínimo para cualquier respuesta; las páginas HTML traen su propia política. */
+    private const CABECERAS_BASE = [
+        'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'none'",
+        'X-Frame-Options' => 'DENY',
+    ];
+
     public function __construct(
         private readonly TransporteHttp $mcp,
         private readonly Panel $panel,
@@ -18,6 +24,7 @@ final class Enrutador
         private readonly string $rutaPanel,
         private readonly \Closure $reloj,
         private readonly ?ServidorOAuth $oauth = null,
+        private readonly ?\Closure $registrarError = null,
     ) {
         if (strlen($rutaPanel) < 16 || !preg_match('/^[A-Za-z0-9_-]+$/', $rutaPanel)) {
             throw new \InvalidArgumentException('PANEL_RUTA debe tener al menos 16 letras, números, - o _.');
@@ -40,6 +47,24 @@ final class Enrutador
      * @param array<string, mixed> $sesion
      */
     public function atender(string $metodo, string $uri, string $ip, ?string $origen, string $cuerpo, array $post, array &$sesion, string $autorizacion = ''): RespuestaHttp
+    {
+        try {
+            $r = $this->repartir($metodo, $uri, $ip, $origen, $cuerpo, $post, $sesion, $autorizacion);
+        } catch (\Throwable $e) {
+            // Hacia fuera, nada: el detalle solo va al registro interno.
+            if ($this->registrarError !== null) {
+                ($this->registrarError)($e);
+            }
+            $r = new RespuestaHttp(500);
+        }
+        return new RespuestaHttp($r->estado, $r->cuerpo, $r->cabeceras + self::CABECERAS_BASE);
+    }
+
+    /**
+     * @param array<string, mixed> $post
+     * @param array<string, mixed> $sesion
+     */
+    private function repartir(string $metodo, string $uri, string $ip, ?string $origen, string $cuerpo, array $post, array &$sesion, string $autorizacion): RespuestaHttp
     {
         $ruta = '/' . trim((string) parse_url($uri, PHP_URL_PATH), '/');
         $ahora = ($this->reloj)();

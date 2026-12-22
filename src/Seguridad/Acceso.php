@@ -38,7 +38,10 @@ final class Acceso
     {
         $st = $this->bd->pdo->prepare('SELECT COUNT(*) FROM intentos_acceso WHERE ip = ? AND fecha > ?');
         $st->execute([$ip, Fecha::utc($ahora->modify('-15 minutes'))]);
-        if ((int) $st->fetchColumn() >= self::MAX_INTENTOS) {
+        $fallidos = (int) $st->fetchColumn();
+        // Cerrar la lectura: si queda abierta y otra petición escribe, la escritura siguiente falla (base bloqueada).
+        $st->closeCursor();
+        if ($fallidos >= self::MAX_INTENTOS) {
             return self::BLOQUEADO;
         }
 

@@ -1,5 +1,5 @@
 # Escaneo ACTIVO de OWASP ZAP (ataca de verdad) contra el conector de pruebas, con sesión del panel y token MCP.
-# Las variables ZAP_* las entrega docker/pruebas/sembrar.php.
+# scripts/verificar-produccion.ps1 reemplaza las marcas ${ZAP_*} con lo que imprime docker/pruebas/sembrar.php.
 env:
   contexts:
     - name: conector
@@ -26,6 +26,26 @@ jobs:
         matchType: req_header
         matchString: Cookie
         replacementString: ${ZAP_SESION}
+  # Hallazgos medios revisados y aceptados. Cada filtro es exacto: si cambia la política o la página, vuelve a salir.
+  - type: alertFilter
+    parameters:
+      deleteGlobalAlerts: true
+    alertFilters:
+      # Estilos en línea: son fijos, no hay scripts (default-src 'none') y todo dato va escapado.
+      - ruleId: 10055
+        newRisk: Info
+        evidence: "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'( https://claude\\.ai)?; frame-ancestors 'none'; base-uri 'none'"
+        evidenceRegex: true
+      # Vista del correo: los correos necesitan estilos en línea; va aislada con sandbox.
+      - ruleId: 10055
+        newRisk: Info
+        evidence: "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src https: data:"
+        evidenceRegex: true
+      # Baja: la firma HMAC del enlace hace de token, y RFC 8058 exige aceptar el POST sin sesión.
+      - ruleId: 10202
+        newRisk: Info
+        url: "http://conector:8080/baja\\?.*"
+        urlRegex: true
   - type: requestor
     requests:
       - url: http://conector:8080${ZAP_PANEL}

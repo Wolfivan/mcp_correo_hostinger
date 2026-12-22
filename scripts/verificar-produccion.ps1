@@ -116,11 +116,19 @@ if (-not $SinZap -and (Test-Path "$repo\docker-compose.pruebas.yml")) {
       $codigo = $LASTEXITCODE
     }
     if ($codigo -eq 0) {
-      $entorno = @($variables | Where-Object { $_ -match '^ZAP_[A-Z]+=' } | ForEach-Object { "-e"; $_ })
-      docker run --rm --network mcp-correo-pruebas @entorno -v "${reporte}:/zap/wrk:rw" `
-        -v "${repo}\docker\pruebas\zap.yaml:/zap/plan.yaml:ro" ghcr.io/zaproxy/zaproxy:stable `
-        zap.sh -cmd -autorun /zap/plan.yaml
+      # ZAP no reemplaza variables en todas las secciones del plan, así que se rellena aquí.
+      $plan = [IO.File]::ReadAllText("$repo\docker\pruebas\zap.yaml")
+      $variables | Where-Object { $_ -match '^ZAP_[A-Z]+=' } | ForEach-Object {
+        $clave, $valor = $_ -split '=', 2
+        $plan = $plan.Replace('${' + $clave + '}', $valor)
+      }
+      [IO.File]::WriteAllText("$reporte\plan.yaml", $plan)
+      docker run --rm --network mcp-correo-pruebas -v "${reporte}:/zap/wrk:rw" `
+        ghcr.io/zaproxy/zaproxy:stable `
+        zap.sh -cmd -autorun /zap/wrk/plan.yaml | Tee-Object -Variable salidaZap
       $codigo = $LASTEXITCODE
+      # Si una petición de partida no dio lo esperado, ZAP escaneó sin sesión o sin token: no vale.
+      if ($salidaZap -match "Difference in response code") { $codigo = 1 }
     }
     if ($codigo -eq 0 -and -not (Test-Path "$reporte\zap.json")) { Write-Host "ZAP no dejó informe."; $codigo = 1 }
     docker compose -f docker-compose.pruebas.yml down

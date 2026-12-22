@@ -67,7 +67,7 @@ final class Aplicacion
         $mcp = new TransporteHttp($servidor, $rutaMcp, FiltroIp::desdeTexto($config->texto('MCP_IPS_PERMITIDAS')), $exigirToken);
         $panel = new Panel($cola, $registro, $acceso, '/' . $config->texto('PANEL_RUTA'), ImagenesIncrustadas::desdeConfig($config));
 
-        return new Enrutador($mcp, $panel, new PaginaBaja($bajas, $registro), $config->texto('PANEL_RUTA'), $reloj, $oauth);
+        return new Enrutador($mcp, $panel, new PaginaBaja($bajas, $registro), $config->texto('PANEL_RUTA'), $reloj, $oauth, $registrarError);
     }
 
     public static function cola(Config $config, BaseDatos $bd, Registro $registro, Bajas $bajas, ?Enviador $enviador = null): ColaEnvios
