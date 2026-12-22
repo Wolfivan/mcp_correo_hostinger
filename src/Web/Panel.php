@@ -193,7 +193,7 @@ final class Panel
         $html = (string) $envio['html'];
         return new RespuestaHttp(200, $this->imagenes?->comoDatos($html) ?? $html, [
             'Content-Type' => 'text/html; charset=utf-8',
-            'Content-Security-Policy' => "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src https: data:",
+            'Content-Security-Policy' => "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
             'X-Frame-Options' => 'DENY',
         ]);
     }
