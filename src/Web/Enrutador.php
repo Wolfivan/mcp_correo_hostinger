@@ -13,7 +13,7 @@ final class Enrutador
 {
     /** Mínimo para cualquier respuesta; las páginas HTML traen su propia política. */
     private const CABECERAS_BASE = [
-        'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'none'",
+        'Content-Security-Policy' => "default-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
         'X-Frame-Options' => 'DENY',
     ];
 

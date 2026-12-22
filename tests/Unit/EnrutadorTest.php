@@ -78,7 +78,7 @@ final class EnrutadorTest extends TestCase
         $app = $this->app();
         foreach (['/cualquier-cosa', '/.well-known/oauth-authorization-server'] as $ruta) {
             $cabeceras = $app->atender('GET', $ruta, '203.0.113.5', null, '', [], $sesion)->cabeceras;
-            self::assertSame("default-src 'none'; frame-ancestors 'none'", $cabeceras['Content-Security-Policy'], $ruta);
+            self::assertSame("default-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'", $cabeceras['Content-Security-Policy'], $ruta);
             self::assertSame('DENY', $cabeceras['X-Frame-Options'], $ruta);
         }
         $panel = $app->atender('GET', '/' . self::RUTA_PANEL, '203.0.113.5', null, '', [], $sesion);

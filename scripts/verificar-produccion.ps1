@@ -131,6 +131,12 @@ if (-not $SinZap -and (Test-Path "$repo\docker-compose.pruebas.yml")) {
       if ($salidaZap -match "Difference in response code") { $codigo = 1 }
     }
     if ($codigo -eq 0 -and -not (Test-Path "$reporte\zap.json")) { Write-Host "ZAP no dejó informe."; $codigo = 1 }
+    if ($codigo -eq 0) {
+      # Se revisa el informe directamente: el código de salida de ZAP puede ser 0 aunque haya un hallazgo medio.
+      $graves = @(([IO.File]::ReadAllText("$reporte\zap.json") | ConvertFrom-Json).site.alerts | Where-Object { [int]$_.riskcode -ge 2 })
+      $graves | ForEach-Object { Write-Host "ZAP: $($_.riskdesc) $($_.alert)" }
+      if ($graves.Count -gt 0) { $codigo = 1 }
+    }
     docker compose -f docker-compose.pruebas.yml down
     $global:LASTEXITCODE = $codigo
   }
